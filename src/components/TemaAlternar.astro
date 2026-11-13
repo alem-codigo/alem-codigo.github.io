@@ -1,8 +1,10 @@
 ---
 /**
- * Alterna entre os temas escuro (padrão) e claro. A escolha fica salva no navegador
- * (localStorage `tema`) e é aplicada antes da pintura por um script no <head> do layout,
- * que também marca <html class="js">: sem JavaScript, o botão não aparece e o site fica escuro.
+ * Alterna entre os temas claro e escuro. O padrão é o tema do sistema do visitante; o botão
+ * o sobrepõe e a escolha fica salva no navegador (localStorage `tema`) apenas enquanto
+ * difere do sistema — voltar ao tema do sistema apaga a preferência, e o site volta a
+ * acompanhá-lo. O tema é aplicado antes da pintura por um script no <head> do layout, que
+ * também marca <html class="js">: sem JavaScript, o botão não aparece e o site segue o sistema.
  */
 ---
 
@@ -18,32 +20,64 @@
 </button>
 
 <script>
-  const COR_BARRA = { escuro: '#0e0c15', claro: '#e9eaf0' } as const;
-  const raiz = document.documentElement;
+  type Tema = 'escuro' | 'claro';
 
-  function aplicar(tema: 'escuro' | 'claro', salvar: boolean): void {
-    if (tema === 'claro') raiz.dataset.tema = 'claro';
-    else delete raiz.dataset.tema;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COR_BARRA[tema]);
+  const COR_BARRA: Record<Tema, string> = { escuro: '#0e0c15', claro: '#e9eaf0' };
+  const CHAVE = 'tema';
+  const raiz = document.documentElement;
+  const sistemaClaro = matchMedia('(prefers-color-scheme: light)');
+
+  const temaDoSistema = (): Tema => (sistemaClaro.matches ? 'claro' : 'escuro');
+  const temaAtual = (): Tema => (raiz.dataset.tema === 'claro' ? 'claro' : 'escuro');
+
+  function lerSalvo(): Tema | null {
+    try {
+      const v = localStorage.getItem(CHAVE);
+      return v === 'claro' || v === 'escuro' ? v : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function salvar(tema: Tema): void {
+    try {
+      // Igual ao sistema: sem preferência, para continuar acompanhando o sistema.
+      if (tema === temaDoSistema()) localStorage.removeItem(CHAVE);
+      else localStorage.setItem(CHAVE, tema);
+    } catch {
+      /* navegação privada ou armazenamento bloqueado: vale só para esta página */
+    }
+  }
+
+  function aplicar(tema: Tema): void {
+    raiz.dataset.tema = tema;
+    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+      meta.setAttribute('content', COR_BARRA[tema]);
+    }
     for (const botao of document.querySelectorAll<HTMLButtonElement>('[data-tema-botao]')) {
       botao.setAttribute('aria-pressed', String(tema === 'escuro'));
     }
-    if (salvar) {
-      try {
-        localStorage.setItem('tema', tema);
-      } catch {
-        /* navegação privada ou armazenamento bloqueado: vale só para esta página */
-      }
-    }
   }
 
-  aplicar(raiz.dataset.tema === 'claro' ? 'claro' : 'escuro', false);
+  aplicar(temaAtual());
 
   for (const botao of document.querySelectorAll<HTMLButtonElement>('[data-tema-botao]')) {
     botao.addEventListener('click', () => {
-      aplicar(raiz.dataset.tema === 'claro' ? 'escuro' : 'claro', true);
+      const novo: Tema = temaAtual() === 'claro' ? 'escuro' : 'claro';
+      aplicar(novo);
+      salvar(novo);
     });
   }
+
+  // O sistema mudou (ex.: modo noturno automático): acompanha, se não houver escolha salva.
+  sistemaClaro.addEventListener('change', () => {
+    if (lerSalvo() === null) aplicar(temaDoSistema());
+  });
+
+  // Outra aba mudou a preferência: sincroniza.
+  addEventListener('storage', (e) => {
+    if (e.key === CHAVE || e.key === null) aplicar(lerSalvo() ?? temaDoSistema());
+  });
 </script>
 
 <style>

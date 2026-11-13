@@ -50,22 +50,35 @@ await verificarIntegridade();
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0e0c15" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Cor da barra do navegador: segue o sistema; o script abaixo a ajusta se houver escolha salva. -->
+    <meta name="theme-color" content="#e9eaf0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e0c15" media="(prefers-color-scheme: dark)" />
     <!--
-      Aplica o tema salvo antes da pintura (padrão: escuro) e marca que há JavaScript,
-      para o botão de tema aparecer. Precisa ficar inline e no início do <head>.
+      Resolve o tema antes da pintura: escolha salva no navegador ou, sem ela, o do sistema.
+      Marca <html data-tema> com o tema efetivo (o botão depende disso) e a classe `js`, para o
+      botão aparecer. Sem JavaScript, o CSS segue o sistema sozinho (color-scheme: light dark).
+      Precisa ficar inline e no início do <head>.
     -->
     <script is:inline>
       (function () {
         var r = document.documentElement;
         r.classList.add('js');
+        var salvo = null;
         try {
-          if (localStorage.getItem('tema') === 'claro') {
-            r.dataset.tema = 'claro';
-            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#e9eaf0');
-          }
+          salvo = localStorage.getItem('tema');
         } catch (e) {}
+        var tema =
+          salvo === 'claro' || salvo === 'escuro'
+            ? salvo
+            : matchMedia('(prefers-color-scheme: light)').matches
+              ? 'claro'
+              : 'escuro';
+        r.dataset.tema = tema;
+        var cor = tema === 'claro' ? '#e9eaf0' : '#0e0c15';
+        document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+          m.setAttribute('content', cor);
+        });
       })();
     </script>
     <meta name="description" content={description} />

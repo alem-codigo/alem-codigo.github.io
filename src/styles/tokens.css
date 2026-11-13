@@ -1,9 +1,10 @@
 /*
  * Design tokens do Além do Código.
  *
- * Cores: `light-dark(claro, escuro)`, resolvido pelo `color-scheme` do :root. O padrão é o
- * tema escuro; o visitante troca para o claro pelo botão do cabeçalho, que marca
- * <html data-tema="claro"> (escolha salva no navegador). Todo par de texto/fundo
+ * Cores: `light-dark(claro, escuro)`, resolvido pelo `color-scheme` do :root. O padrão segue
+ * o sistema do visitante (prefers-color-scheme), inclusive sem JavaScript; o botão do cabeçalho
+ * sobrepõe essa escolha marcando <html data-tema="claro|escuro"> (salva no navegador só quando
+ * difere do sistema). Todo par de texto/fundo
  * listado em `src/lib/tokens.test.ts` é verificado contra o WCAG AA no CI: ao mudar uma cor
  * aqui, rode `pnpm test`.
  *
@@ -13,7 +14,7 @@
  */
 @layer tokens {
   :root {
-    color-scheme: dark;
+    color-scheme: light dark;
 
     /* ---- Superfícies e texto ---- */
     --cor-fundo: light-dark(#f4f5f7, #14111d);
@@ -165,6 +166,10 @@
 
   :root[data-tema='claro'] {
     color-scheme: light;
+  }
+
+  :root[data-tema='escuro'] {
+    color-scheme: dark;
   }
 
   @media (prefers-reduced-motion: reduce) {
