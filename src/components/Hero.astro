@@ -5,9 +5,13 @@
  *  2. foto recortada de uma pessoa, sorteada a cada visita;
  *  3. texto.
  *
- * A foto fica quase invisível e acende perto do cursor, com a mesma luz dos cards
+ * Tema escuro: a foto fica quase invisível e acende perto do cursor, com a mesma luz dos cards
  * (posição em --mx/--my, definida pelo script do layout para elementos com [data-luz]).
  * Sem mouse, sem JavaScript ou com `prefers-reduced-motion`, fica só no nível base.
+ * Tema claro: sem a luz; a foto aparece inteira, como os cards, que também não têm luz no claro.
+ * Nos dois temas, para não brigar com o texto em telas menores, a foto mantém tamanho e
+ * posição e vai ficando transparente conforme a janela estreita, de 100% em 80rem até sumir
+ * em 48rem, onde começa o layout de celular.
  */
 import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
@@ -103,6 +107,7 @@ const regrasSorteio = FOTOS.map(
     --hero-base: 0.05;
     --hero-pico: 0.95;
     --hero-brilho: rgb(105 61 132 / 0.3);
+    --hero-texto: 34rem;
     --mx: 70%;
     --my: 40%;
 
@@ -119,11 +124,67 @@ const regrasSorteio = FOTOS.map(
   }
 
   :global(:root[data-tema='claro']) .hero {
-    --hero-base: 0.05;
-    --hero-pico: 0.9;
     --hero-brilho: rgb(105 61 132 / 0.1);
-    /* No claro, a luz da capa é só branca (os cards seguem branco + azul). */
-    --brilho-2: rgb(255 255 255 / 0.55);
+  }
+
+  /*
+   * Esmaecimento da foto conforme a janela estreita (100% em 80rem → 0 em 48rem), nos dois temas.
+   * A transição contínua usa divisão entre comprimentos (CSS typed arithmetic); onde não há
+   * suporte, valem os degraus das media queries.
+   */
+  .hero__palco {
+    --hero-opacidade: 1;
+    opacity: var(--hero-opacidade);
+  }
+
+  @media (max-width: 71.99rem) {
+    .hero__palco {
+      --hero-opacidade: 0.75;
+    }
+  }
+
+  @media (max-width: 63.99rem) {
+    .hero__palco {
+      --hero-opacidade: 0.5;
+    }
+  }
+
+  @media (max-width: 55.99rem) {
+    .hero__palco {
+      --hero-opacidade: 0.25;
+    }
+  }
+
+  @supports (opacity: calc(1px / 1px)) {
+    .hero__palco {
+      --hero-opacidade: clamp(0, (100vw - 48rem) / 32rem, 1);
+    }
+  }
+
+  :global(:root[data-tema='claro']) .hero::before {
+    display: none;
+  }
+
+  /*
+   * Tema claro: sem a luz que segue o cursor e com a foto 100% visível.
+   * Sem JavaScript não há data-tema: o bloco @media aplica o mesmo quando o sistema é claro.
+   */
+  :global(:root[data-tema='claro']) .hero__palco {
+    mask-image: none;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :global(:root:not([data-tema])) .hero {
+      --hero-brilho: rgb(105 61 132 / 0.1);
+    }
+
+    :global(:root:not([data-tema])) .hero::before {
+      display: none;
+    }
+
+    :global(:root:not([data-tema])) .hero__palco {
+      mask-image: none;
+    }
   }
 
   /* Mesma luz dos cards, no fundo. */
@@ -204,7 +265,7 @@ const regrasSorteio = FOTOS.map(
   }
 
   .hero__conteudo > * {
-    max-width: 34rem;
+    max-width: var(--hero-texto);
   }
 
   .hero h1 {
@@ -219,14 +280,6 @@ const regrasSorteio = FOTOS.map(
 
   .hero .grupo {
     margin-block-start: var(--espaco-2xs);
-  }
-
-  /* Tablet e notebooks pequenos: pessoa menor, para não encostar no texto. */
-  @media (min-width: 48rem) and (max-width: 71.99rem) {
-    .hero__palco {
-      --pessoa-altura: 82cqh;
-      --pessoa-direita: calc(var(--borda-direita) - 6cqw);
-    }
   }
 
   /* Celular: sem foto (ficaria atrás do texto); fica só o fundo. As fotos têm
