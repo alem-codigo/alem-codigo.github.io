@@ -34,6 +34,10 @@ const ano = new Intl.DateTimeFormat('pt-BR', { year: 'numeric', timeZone: 'Ameri
   <div class="rodape__faixa">
     <div class="container rodape__base">
       <p>{SITE.vinculo}</p>
+      {/* Exigido pela licença gratuita das fotos dos eixos (origem de cada uma em assets/images/eixos/CREDITOS.md). */}
+      <p>
+        Fotos dos eixos: <a href="https://www.magnific.com">Designed by Magnific</a>
+      </p>
       <p>© {ano} {SITE.nome}</p>
     </div>
   </div>
@@ -102,6 +106,10 @@ const ano = new Intl.DateTimeFormat('pt-BR', { year: 'numeric', timeZone: 'Ameri
     gap: var(--espaco-2xs) var(--espaco-m);
     padding-block: var(--espaco-m);
     color: var(--cor-texto-suave);
+  }
+
+  .rodape__base a {
+    color: inherit;
   }
 
   .rodape__faixa {
