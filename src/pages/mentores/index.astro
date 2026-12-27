@@ -1,53 +1,59 @@
 ---
 /**
- * Mentores (/mentores): duas seções, mentores fixos (equipe do programa) e convidados, cada uma em
- * ordem alfabética. Cada card mostra o perfil (MentorPerfil); as mentorias do mentor ficam
- * recolhidas e abrem ao clicar no card (ou no botão "Mentorias", pelo teclado).
- *
- * Sem JavaScript, o botão "Mentorias" (<details>) continua abrindo e fechando a lista.
+ * Mentores (/mentores): duas seções, idealizadores (tipo "fixo") e parceiros (tipo "convidado"),
+ * cada uma em ordem alfabética. O card é compacto (MentorCard); ao clicar, os detalhes (bio, redes,
+ * mentorias, temas, projetos e hobbies) abrem num diálogo (MentorDetalhes), com endereço próprio pela âncora.
  */
 import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
 import { getCollection } from 'astro:content';
-import MentorPerfil from '../../components/MentorPerfil.astro';
-import StatusPilula from '../../components/StatusPilula.astro';
+import MentorCard from '../../components/MentorCard.astro';
+import MentorDetalhes from '../../components/MentorDetalhes.astro';
 import Base from '../../layouts/Base.astro';
 import { hojeEmSaoPaulo } from '../../lib/datas';
-import { caminhoMentoria, listagemMentorias, periodoCurto } from '../../lib/mentorias';
+import { listagemMentorias } from '../../lib/mentorias';
 
 const hoje = hojeEmSaoPaulo();
-const [mentores, mentorias] = await Promise.all([getCollection('mentores'), getCollection('mentorias')]);
-const ordenados = mentores.sort((a, b) => a.data.nome.localeCompare(b.data.nome, 'pt-BR'));
+const [mentores, mentorias] = await Promise.all([
+  getCollection('mentores'),
+  getCollection('mentorias'),
+]);
 
-const mentoriasDe = (id: string) => {
-  const doMentor = mentorias.filter((m) => m.data.mentores.some((r) => r.id === id));
-  const { ativas, encerradas } = listagemMentorias(
-    doMentor.map((entrada) => ({ ...entrada.data, entrada })),
-    hoje,
-  );
-  return [...ativas, ...encerradas];
-};
+const ordenados = mentores
+  .sort((a, b) => a.data.nome.localeCompare(b.data.nome, 'pt-BR'))
+  .map((mentor) => {
+    const { ativas, encerradas } = listagemMentorias(
+      mentorias
+        .filter((m) => m.data.mentores.some((r) => r.id === mentor.id))
+        .map((entrada) => ({ ...entrada.data, entrada })),
+      hoje,
+    );
+    const doMentor = [...ativas, ...encerradas].map(({ mentoria, status }) => ({ entrada: mentoria.entrada, status }));
+    return { mentor, mentorias: doMentor };
+  });
 
 const SECOES = [
   {
-    id: 'fixos',
-    titulo: 'Mentores fixos',
+    id: 'idealizadores',
+    titulo: 'Mentores e Idealizadores do projeto',
     texto: 'A equipe que mantém o programa, planeja as mentorias e acompanha as turmas.',
-    lista: ordenados.filter((m) => m.data.tipo === 'fixo'),
+    porLinha: 3,
+    lista: ordenados.filter((m) => m.mentor.data.tipo === 'fixo'),
   },
   {
-    id: 'convidados',
-    titulo: 'Mentores convidados',
-    texto: 'Profissionais e professores convidados para conduzir mentorias específicas.',
-    lista: ordenados.filter((m) => m.data.tipo === 'convidado'),
+    id: 'parceiros',
+    titulo: 'Mentores e profissionais parceiros',
+    texto: 'Professores e profissionais que conduzem mentorias específicas com o programa.',
+    porLinha: 4,
+    lista: ordenados.filter((m) => m.mentor.data.tipo === 'convidado'),
   },
 ].filter((s) => s.lista.length > 0);
 ---
 
 <Base
   title="Mentores"
-  description="Conheça os mentores do Além do Código: a equipe fixa do programa e os mentores convidados."
+  description="Conheça os mentores do Além do Código: os idealizadores do projeto e os profissionais parceiros."
 >
-  <div class="container mentores-pagina">
+  <div class="container mentores-pagina" id="mentores">
     <CabecalhoPagina
       rotulo="Mentores"
       titulo="Quem conduz as mentorias"
@@ -61,55 +67,60 @@ const SECOES = [
             <h2 id={`secao-${secao.id}`}>{secao.titulo}</h2>
             <p class="texto-suave">{secao.texto}</p>
           </div>
-          <ul class="mentores-pagina__lista" role="list">
-            {secao.lista.map((mentor) => {
-              const lista = mentoriasDe(mentor.id);
-              return (
-                <li class="card card--brilho mentor-card" data-expansivel={lista.length > 0 ? '' : undefined}>
-                  <MentorPerfil mentor={mentor} nivel="h3" foto="grande" />
-                  {lista.length > 0 && (
-                    <details class="mentor-card__mentorias">
-                      <summary>
-                        <span>
-                          {lista.length > 1 ? 'Mentorias' : 'Mentoria'} ({lista.length})
-                        </span>
-                        <svg aria-hidden="true" viewBox="0 0 24 24">
-                          <path d="m6 9 6 6 6-6" />
-                        </svg>
-                      </summary>
-                      <ul role="list">
-                        {lista.map(({ mentoria, status }) => (
-                          <li>
-                            <a href={caminhoMentoria(mentoria.entrada.id)}>{mentoria.titulo}</a>
-                            <span class="mentor-card__meta">
-                              {periodoCurto(mentoria.realizacao.inicio, mentoria.realizacao.fim)}
-                            </span>
-                            <StatusPilula status={status} />
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  )}
-                </li>
-              );
-            })}
+          <ul class="mentores-pagina__lista" role="list" data-por-linha={secao.porLinha}>
+            {secao.lista.map(({ mentor, mentorias: doMentor }) => (
+              <li>
+                <MentorCard mentor={mentor} mentorias={doMentor.length} />
+              </li>
+            ))}
           </ul>
         </section>
       ))
     }
   </div>
+
+  {ordenados.map((m) => <MentorDetalhes {...m} />)}
 </Base>
 
 <script>
-  // O card inteiro abre e fecha a lista de mentorias; cliques em links e no próprio botão seguem normais.
-  for (const card of document.querySelectorAll<HTMLElement>('[data-expansivel]')) {
-    const detalhes = card.querySelector<HTMLDetailsElement>('details')!;
-    card.addEventListener('click', (e) => {
+  // A âncora é a fonte da verdade: o clique no card muda o endereço (#id) e o hashchange abre o
+  // diálogo. Assim o link do perfil pode ser compartilhado e o "voltar" do navegador o fecha.
+  const dialogos = [...document.querySelectorAll<HTMLDialogElement>('dialog[data-mentor]')];
+
+  const sincronizar = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    for (const d of dialogos) {
+      if (d.id === id && !d.open) d.showModal();
+      else if (d.id !== id && d.open) d.close();
+    }
+  };
+
+  for (const d of dialogos) {
+    // Fora da caixa (o fundo escurecido pertence ao próprio <dialog>) ou no botão de fechar.
+    d.addEventListener('click', (e) => {
       const alvo = e.target as Element;
-      if (alvo.closest('a, button, summary, details[open] ul')) return;
-      detalhes.open = !detalhes.open;
+      if (alvo !== d && !alvo.closest('[data-fechar]')) return;
+      e.preventDefault();
+      d.close();
+    });
+
+    const fechar = d.querySelector<HTMLElement>('[data-fechar]');
+    fechar?.addEventListener('keydown', (e) => {
+      if (e.key !== ' ') return;
+      e.preventDefault();
+      d.close();
+    });
+
+    // Fechado por Esc, botão ou fundo: tira a âncora sem rolar a página nem criar histórico. O foco
+    // volta ao card (a navegação por âncora o perde, então o <dialog> não o devolve sozinho).
+    d.addEventListener('close', () => {
+      document.querySelector<HTMLElement>(`a[href="#${CSS.escape(d.id)}"]`)?.focus({ preventScroll: true });
+      if (location.hash.slice(1) === d.id) history.replaceState(null, '', location.pathname + location.search);
     });
   }
+
+  addEventListener('hashchange', sincronizar);
+  sincronizar();
 </script>
 
 <style>
@@ -133,90 +144,33 @@ const SECOES = [
     font-size: var(--passo-2);
   }
 
+  /* Até 3 (idealizadores) ou 4 (parceiros) cards por linha, conforme a largura. */
   .mentores-pagina__lista {
+    --_minimo: 20rem;
+
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 30rem), 1fr));
-    align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_minimo)), 1fr));
     gap: var(--espaco-m);
   }
 
-  .mentor-card {
-    padding: var(--espaco-m);
+  .mentores-pagina__lista[data-por-linha='4'] {
+    --_minimo: 15.5rem;
+    /* Card mais estreito: foto e nome menores (lidos pelo MentorFoto e pelo MentorCard). */
+    --foto-lado: 4rem;
+    --mentor-card-nome: var(--passo-0);
+    --mentor-card-vao: var(--espaco-xs);
+
+    gap: var(--espaco-s);
   }
 
-  .mentor-card[data-expansivel] {
-    cursor: pointer;
-  }
-
-  /* ---- Mentorias do mentor (recolhidas) ---- */
-  .mentor-card__mentorias {
-    margin-block-start: var(--espaco-xs);
-    border-block-start: 1px solid var(--_borda);
-  }
-
-  .mentor-card__mentorias summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--espaco-xs);
-    min-height: 2.75rem;
-    padding-block-start: var(--espaco-xs);
-    color: var(--_texto-suave);
-    font-family: var(--fonte-mono);
-    font-size: var(--passo--1);
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    list-style: none;
-    cursor: pointer;
-  }
-
-  .mentor-card__mentorias summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .mentor-card__mentorias summary svg {
-    width: 1.25rem;
-    height: 1.25rem;
-    fill: none;
-    stroke: var(--mentor-destaque);
-    stroke-width: 2.2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    transition: rotate var(--duracao) var(--curva);
-  }
-
-  .mentor-card__mentorias[open] summary svg {
-    rotate: 180deg;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .mentor-card__mentorias summary svg {
-      transition: none;
-    }
-  }
-
-  .mentor-card__mentorias ul {
-    display: grid;
-    gap: var(--espaco-2xs);
-    padding-block: var(--espaco-2xs) var(--espaco-3xs);
-    cursor: auto;
-  }
-
-  .mentor-card__mentorias li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--espaco-3xs) var(--espaco-xs);
+  .mentores-pagina__lista > li {
     max-width: none;
   }
 
-  .mentor-card__mentorias a {
-    font-weight: var(--peso-negrito);
-  }
-
-  .mentor-card__meta {
-    color: var(--_texto-suave);
-    font-size: var(--passo--1);
+  /* No toque, a página não rola por trás do diálogo (com mouse, tirar a barra deslocaria a página). */
+  @media (hover: none) {
+    :global(html:has(dialog[data-mentor][open])) {
+      overflow: hidden;
+    }
   }
 </style>

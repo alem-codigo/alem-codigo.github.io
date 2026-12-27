@@ -1,0 +1,158 @@
+---
+/**
+ * Card compacto do mentor (/mentores): foto, nome, cargo, número de mentorias, redes e a seta que indica os detalhes.
+ * O card inteiro é clicável (o link do nome cobre o card; as redes ficam por cima) e abre o
+ * MentorDetalhes de mesmo id. É um link com âncora: o perfil tem endereço próprio
+ * (/mentores/#elaine), o "voltar" do navegador fecha e, sem JavaScript, o CSS abre com :target.
+ */
+import type { CollectionEntry } from 'astro:content';
+import MentorFoto from './MentorFoto.astro';
+import MentorRedes from './MentorRedes.astro';
+
+interface Props {
+  mentor: CollectionEntry<'mentores'>;
+  /** Quantas mentorias o mentor tem no programa (0 = não mostra). */
+  mentorias: number;
+}
+
+const { mentor, mentorias } = Astro.props;
+const p = mentor.data;
+---
+
+<div class="card card--brilho mentor-card">
+  <div class="mentor-card__topo">
+    <MentorFoto foto={p.foto} />
+    <div class="mentor-card__texto">
+      <h3 class="mentor-card__nome">
+        <a href={`#${mentor.id}`} aria-haspopup="dialog">
+          {p.nome}
+        </a>
+      </h3>
+      <p class="mentor-card__cargo">{p.cargo}</p>
+      {p.empresa && <p class="mentor-card__empresa">{p.empresa}</p>}
+      {
+        mentorias > 0 && (
+          <p class="mentor-card__mentorias">
+            <strong>{mentorias}</strong> {mentorias === 1 ? 'mentoria' : 'mentorias'}
+          </p>
+        )
+      }
+    </div>
+  </div>
+  <div class="mentor-card__rodape">
+    <MentorRedes mentor={mentor} />
+    <span class="mentor-card__seta" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+    </span>
+  </div>
+</div>
+
+<style>
+  .mentor-card {
+    height: 100%;
+    gap: var(--espaco-xs);
+    padding: var(--espaco-s);
+    padding-block-end: var(--espaco-2xs);
+  }
+
+  .mentor-card__topo {
+    display: flex;
+    align-items: center;
+    gap: var(--mentor-card-vao, var(--espaco-s));
+  }
+
+  .mentor-card__texto {
+    display: grid;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .mentor-card__nome {
+    font-size: var(--mentor-card-nome, var(--passo-1));
+    font-weight: var(--peso-negrito);
+  }
+
+  .card .mentor-card__nome a {
+    color: var(--_texto);
+    text-decoration: none;
+  }
+
+  /* O link do nome cobre o card inteiro. */
+  .mentor-card__nome a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--raio-l);
+  }
+
+  .mentor-card__nome a:focus-visible {
+    outline: none;
+  }
+
+  .mentor-card__nome a:focus-visible::after {
+    outline: 3px solid var(--cor-foco);
+    outline-offset: 2px;
+  }
+
+  .mentor-card__cargo {
+    color: var(--mentor-destaque);
+    font-size: var(--passo--1);
+    font-weight: 600;
+  }
+
+  .mentor-card__empresa,
+  .mentor-card__mentorias {
+    color: var(--_texto-suave);
+    font-size: var(--passo--1);
+  }
+
+  .mentor-card__mentorias strong {
+    color: var(--_texto);
+  }
+
+  .mentor-card__rodape {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaco-2xs);
+    min-height: calc(2.75rem + var(--espaco-2xs) + 1px); /* igual com ou sem redes */
+    margin-block-start: auto;
+    padding-block-start: var(--espaco-2xs);
+    border-block-start: 1px solid var(--_borda);
+  }
+
+  /* Acima do link que cobre o card. */
+  .mentor-card__rodape :global(.mentor-redes) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .mentor-card__seta {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    margin-inline-start: auto;
+    border-radius: 50%;
+    background: var(--mentor-destaque-fundo);
+    color: var(--mentor-destaque);
+    transition: translate var(--duracao) var(--curva);
+  }
+
+  .mentor-card__seta svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .mentor-card:hover .mentor-card__seta {
+      translate: 3px 0;
+    }
+  }
+</style>

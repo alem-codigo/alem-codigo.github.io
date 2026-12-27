@@ -129,13 +129,28 @@ export interface Listagem<T> {
   encerradas: ComStatus<T>[];
 }
 
-/** Conteúdo da listagem `/mentorias`: as ativas e, numa seção própria, as encerradas. */
+/** Ativas e encerradas: faixas do topo e linha do tempo de `/mentorias`; mentorias de cada mentor. */
 export function listagemMentorias<T extends Cronograma>(mentorias: readonly T[], hoje: string): Listagem<T> {
   const encerradas = mentorias
     .map((mentoria) => ({ mentoria, status: calcularStatus(mentoria, hoje) }))
     .filter((m) => m.status === 'encerrada')
     .sort((a, b) => b.mentoria.realizacao.fim.localeCompare(a.mentoria.realizacao.fim));
   return { ativas: destaquesHome(mentorias, hoje, Infinity), encerradas };
+}
+
+export interface AnoDoHistorico<T> {
+  ano: string;
+  mentorias: T[];
+}
+
+/** Agrupa pelo ano de início da realização (o mesmo do código), mantendo a ordem recebida. */
+export function agruparPorAno<T extends Cronograma>(mentorias: readonly T[]): AnoDoHistorico<T>[] {
+  const anos = new Map<string, T[]>();
+  for (const m of mentorias) {
+    const ano = m.realizacao.inicio.slice(0, 4);
+    anos.set(ano, [...(anos.get(ano) ?? []), m]);
+  }
+  return [...anos].map(([ano, lista]) => ({ ano, mentorias: lista })).sort((a, b) => b.ano.localeCompare(a.ano));
 }
 
 /**
@@ -154,42 +169,10 @@ export interface ResultadoTurma {
 
 /** Com menos respostas, a média engana (duas notas 5 viram "5,0"): o site não mostra. */
 export const MIN_RESPOSTAS_AVALIACAO = 5;
-/** Nota média a partir da qual a mentoria entra em destaque na galeria. */
-export const NOTA_DESTAQUE = 4.5;
-/** Mínimo de encerradas com inscritos informados para comparar a procura entre elas. */
-const MIN_PARA_COMPARAR_INSCRITOS = 4;
 
 /** Avaliação que pode aparecer no site, ou `undefined` (sem avaliação ou com poucas respostas). */
 export function avaliacaoPublicavel(r: ResultadoTurma | undefined): ResultadoTurma['avaliacao'] {
   return r?.avaliacao && r.avaliacao.respostas >= MIN_RESPOSTAS_AVALIACAO ? r.avaliacao : undefined;
-}
-
-/**
- * Destaques da galeria de encerradas (blocos grandes do mosaico). Entra em destaque a mentoria:
- * - feita em parceria com empresa;
- * - com nota média ≥ 4,5 (e ao menos 5 respostas); ou
- * - entre as mais procuradas: inscritos no quarto superior das encerradas que informaram o número
- *   (comparação só a partir de 4 delas; com menos, o critério não se aplica).
- */
-export function destaquesDaGaleria<T extends { parceiro?: unknown; resultado?: ResultadoTurma }>(
-  lista: readonly T[],
-): Set<T> {
-  const inscritos = lista
-    .map((m) => m.resultado?.inscritos)
-    .filter((n): n is number => n !== undefined)
-    .sort((a, b) => b - a);
-  const corte =
-    inscritos.length >= MIN_PARA_COMPARAR_INSCRITOS ? inscritos[Math.ceil(inscritos.length / 4) - 1] : undefined;
-
-  return new Set(
-    lista.filter((m) => {
-      if (m.parceiro) return true;
-      const nota = avaliacaoPublicavel(m.resultado);
-      if (nota && nota.media >= NOTA_DESTAQUE) return true;
-      const n = m.resultado?.inscritos;
-      return corte !== undefined && n !== undefined && n > 0 && n >= corte;
-    }),
-  );
 }
 
 const numeroBR = new Intl.NumberFormat('pt-BR');
@@ -197,13 +180,20 @@ const notaBR = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximu
 
 /** `1200` → `1.200`. */
 export const formatarInteiro = (n: number): string => numeroBR.format(n);
+
+/** "140 inscritos" da turma; sem o número informado, `null`. */
+export function textoInscritos(r: ResultadoTurma | undefined): string | null {
+  if (!r?.inscritos) return null;
+  return `${formatarInteiro(r.inscritos)} ${r.inscritos === 1 ? 'inscrito' : 'inscritos'}`;
+}
+
 /** `4.7` → `4,7`; `5` → `5,0`. */
 export const formatarNota = (n: number): string => notaBR.format(n);
 
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] as const;
 
 /**
- * Período curto da realização, sempre com ano (a galeria mistura anos):
+ * Período curto da realização, sempre com ano (as listas misturam anos):
  * `mar 2026`, `mar – abr 2026` ou `dez 2026 – fev 2027`.
  */
 export function periodoCurto(inicio: string, fim: string): string {

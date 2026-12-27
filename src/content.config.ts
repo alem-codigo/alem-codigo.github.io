@@ -6,6 +6,7 @@ import {
   codigoMentoria,
   conteudoEixo,
   cronograma,
+  detalhesMentor,
   grupoOpcionalComMarcacoes,
   idTurmaClassroom,
   listaDeTextos,
@@ -84,6 +85,8 @@ const mentores = defineCollection({
       bio: texto.pipe(z.string().max(500, 'bio: até 500 caracteres')),
       cargo: texto,
       empresa: opcional(texto),
+      /** Temas de interesse, projetos (com link opcional) e hobbies, na janela de detalhes. */
+      ...detalhesMentor,
       // Redes (src/lib/icones.ts → REDES_MENTOR): a página mostra só as preenchidas.
       linkedin: opcional(urlHttps),
       github: opcional(urlHttps),

@@ -1,0 +1,57 @@
+---
+/** Ícones das redes cadastradas do mentor (alvo de toque de 44px). Sem redes, não renderiza nada. */
+import type { CollectionEntry } from 'astro:content';
+import { REDES_MENTOR } from '../lib/icones';
+import Icone from './Icone.astro';
+
+interface Props {
+  mentor: CollectionEntry<'mentores'>;
+}
+
+const { data: p } = Astro.props.mentor;
+const redes = REDES_MENTOR.filter((r) => p[r.campo]);
+---
+
+{
+  redes.length > 0 && (
+    <ul class="mentor-redes" role="list" aria-label={`Redes de ${p.nome}`}>
+      {redes.map((r) => (
+        <li>
+          <a class="mentor-redes__link" href={p[r.campo]} title={r.rotulo}>
+            <Icone nome={r.campo} />
+            <span class="visualmente-oculto">
+              {r.rotulo} de {p.nome}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+<style>
+  .mentor-redes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-3xs);
+    margin-inline-start: -0.6rem;
+  }
+
+  .mentor-redes__link {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--raio-m);
+    transition: background var(--duracao) var(--curva);
+  }
+
+  .mentor-redes__link,
+  :global(.card) .mentor-redes__link {
+    color: var(--mentor-destaque);
+  }
+
+  .mentor-redes__link:hover {
+    background: var(--mentor-destaque-fundo);
+  }
+</style>

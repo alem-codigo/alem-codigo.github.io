@@ -7,6 +7,7 @@ import {
   conteudoEixo,
   cronograma,
   dataCalendario,
+  detalhesMentor,
   idSemNumero,
   idDeReferencia,
   idDoLinkDaTurma,
@@ -122,6 +123,28 @@ describe('idDeReferencia', () => {
   it('não mexe em valores que não são texto', () => {
     expect(idDeReferencia(undefined)).toBeUndefined();
     expect(idDeReferencia(null)).toBeNull();
+  });
+});
+
+describe('detalhesMentor', () => {
+  const schema = z.object(detalhesMentor);
+
+  it('trata campos ausentes ou nulos como listas vazias', () => {
+    expect(schema.parse({ temas: null })).toEqual({ temas: [], projetos: [], hobbies: [] });
+  });
+
+  it('descarta itens vazios do painel e aceita projeto sem link', () => {
+    const r = schema.parse({
+      temas: ['UX', ''],
+      projetos: [{ nome: 'Projeto A', url: '' }, { nome: '', url: '' }],
+      hobbies: [''],
+    });
+    expect(r).toEqual({ temas: ['UX'], projetos: [{ nome: 'Projeto A' }], hobbies: [] });
+  });
+
+  it('rejeita projeto com link e sem nome, ou com link que não é https', () => {
+    expect(schema.safeParse({ projetos: [{ nome: '', url: 'https://exemplo.com' }] }).success).toBe(false);
+    expect(schema.safeParse({ projetos: [{ nome: 'A', url: 'javascript:alert(1)' }] }).success).toBe(false);
   });
 });
 

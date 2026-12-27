@@ -1,0 +1,351 @@
+---
+/**
+ * Detalhes do mentor (/mentores), num <dialog> modal: painel escuro com foto, nome, cargo e redes;
+ * ao lado, bio, mentorias (com o número de inscritos), temas de interesse, projetos e hobbies. O script da página abre e fecha pela
+ * âncora (#id). Sem JavaScript, `dialog:target` mostra os detalhes e "Fechar" volta para a lista.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { REDES_MENTOR } from '../lib/icones';
+import { caminhoMentoria, periodoCurto, textoInscritos } from '../lib/mentorias';
+import type { StatusMentoria } from '../lib/status';
+import DetalheRotulo from './DetalheRotulo.astro';
+import Icone from './Icone.astro';
+import MentorFoto from './MentorFoto.astro';
+import StatusPilula from './StatusPilula.astro';
+
+interface Props {
+  mentor: CollectionEntry<'mentores'>;
+  mentorias: { entrada: CollectionEntry<'mentorias'>; status: StatusMentoria }[];
+}
+
+const { mentor, mentorias } = Astro.props;
+const p = mentor.data;
+const redes = REDES_MENTOR.filter((r) => p[r.campo]);
+const idNome = `${mentor.id}-nome`;
+---
+
+<dialog class="detalhes" id={mentor.id} aria-labelledby={idNome} data-mentor>
+  <div class="detalhes__caixa">
+    <div class="detalhes__painel">
+      <MentorFoto foto={p.foto} lado={560} />
+      <div class="detalhes__identidade">
+        <h2 class="detalhes__nome" id={idNome}>{p.nome}</h2>
+        <p class="detalhes__cargo">{p.cargo}</p>
+        {p.empresa && <p class="detalhes__empresa">{p.empresa}</p>}
+      </div>
+      {
+        redes.length > 0 && (
+          <ul class="detalhes__redes" role="list" aria-label={`Redes de ${p.nome}`}>
+            {redes.map((r) => (
+              <li>
+                <a href={p[r.campo]}>
+                  <Icone nome={r.campo} />
+                  {r.rotulo}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+
+    <div class="detalhes__conteudo">
+      <section>
+        <DetalheRotulo icone="pessoa">Sobre</DetalheRotulo>
+        <p>{p.bio}</p>
+      </section>
+      {
+        mentorias.length > 0 && (
+          <section>
+            <DetalheRotulo icone="capelo">
+              {mentorias.length > 1 ? 'Mentorias no programa' : 'Mentoria no programa'}
+            </DetalheRotulo>
+            <ul class="detalhes__mentorias" role="list">
+              {mentorias.map(({ entrada, status }) => (
+                <li>
+                  <a href={caminhoMentoria(entrada.id)}>{entrada.data.titulo}</a>
+                  <span class="detalhes__periodo">
+                    {[
+                      periodoCurto(entrada.data.realizacao.inicio, entrada.data.realizacao.fim),
+                      textoInscritos(entrada.data.resultado),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                  <StatusPilula status={status} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+      {
+        p.temas.length > 0 && (
+          <section>
+            <DetalheRotulo icone="lampada">Temas de interesse</DetalheRotulo>
+            <ul class="detalhes__etiquetas" role="list">
+              {p.temas.map((t) => (
+                <li>{t}</li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+      {
+        p.projetos.length > 0 && (
+          <section>
+            <DetalheRotulo icone="pasta">Projetos</DetalheRotulo>
+            <ul class="lista lista--compacta">
+              {p.projetos.map((j) => (
+                <li>{j.url ? <a href={j.url}>{j.nome}</a> : j.nome}</li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+      {
+        p.hobbies.length > 0 && (
+          <section>
+            <DetalheRotulo icone="coracao">Hobbies</DetalheRotulo>
+            <ul class="detalhes__etiquetas" role="list">
+              {p.hobbies.map((h) => (
+                <li>{h}</li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+    </div>
+
+    <a class="detalhes__fechar" href="#mentores" data-fechar role="button" autofocus>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+      <span class="visualmente-oculto">Fechar</span>
+    </a>
+  </div>
+</dialog>
+
+<style>
+  .detalhes {
+    position: fixed;
+    inset: 0;
+    width: min(60rem, 100% - 2 * var(--margem-lateral));
+    max-width: none;
+    max-height: calc(100dvh - 2 * var(--espaco-s));
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--card-padrao-borda);
+    border-radius: var(--raio-l);
+    background: var(--card-padrao-fundo);
+    color: var(--card-padrao-texto);
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.55);
+  }
+
+  /* Ao chegar pelo link do perfil, o navegador foca o próprio diálogo: o anel fica só nos controles. */
+  .detalhes:focus-visible {
+    outline: none;
+  }
+
+  .detalhes::backdrop {
+    background: rgb(14 12 21 / 0.68);
+  }
+
+  /* Sem JavaScript: a âncora abre os detalhes (sem fundo escurecido nem foco preso). */
+  :global(:root:not(.js)) .detalhes:target {
+    display: block;
+    z-index: 50;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .detalhes[open] {
+      animation: detalhes-entrar var(--duracao-lenta) var(--curva);
+    }
+  }
+
+  @keyframes detalhes-entrar {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+
+  .detalhes__caixa {
+    position: relative;
+    display: grid;
+  }
+
+  /* ---- Painel: degradê do violeta ao preto, meio a meio (igual nos dois temas) ---- */
+  .detalhes__painel {
+    --foto-lado: 6.5rem;
+    --foto-raio: var(--raio-l);
+
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: start;
+    align-items: center;
+    gap: var(--espaco-s);
+    padding: var(--espaco-m);
+    background: linear-gradient(180deg, var(--mentor-painel-1) 15%, var(--mentor-painel-2) 85%);
+    color: var(--mentor-painel-texto);
+  }
+
+  .detalhes__identidade {
+    display: grid;
+    gap: var(--espaco-3xs);
+    /* Espaço do botão de fechar, que no celular fica sobre o painel. */
+    padding-inline-end: 2.75rem;
+  }
+
+  .detalhes__nome {
+    font-size: var(--passo-2);
+    font-weight: var(--peso-titulo);
+  }
+
+  .detalhes__cargo {
+    color: var(--mentor-painel-destaque);
+    font-weight: 600;
+  }
+
+  .detalhes__empresa {
+    font-size: var(--passo--1);
+  }
+
+  .detalhes__redes {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-2xs);
+  }
+
+  .detalhes__redes a {
+    display: flex;
+    align-items: center;
+    gap: var(--espaco-2xs);
+    min-height: 2.75rem;
+    padding-inline: var(--espaco-xs);
+    border: 1px solid rgb(255 255 255 / 0.28);
+    border-radius: var(--raio-m);
+    color: inherit;
+    font-size: var(--passo--1);
+    font-weight: var(--peso-negrito);
+    text-decoration: none;
+    transition: border-color var(--duracao) var(--curva);
+  }
+
+  .detalhes__redes a:hover {
+    border-color: currentColor;
+  }
+
+  .detalhes__redes a:focus-visible {
+    outline-color: currentColor;
+  }
+
+  /* ---- Conteúdo ---- */
+  .detalhes__conteudo {
+    display: grid;
+    align-content: start;
+    gap: var(--espaco-m);
+    padding: var(--espaco-m);
+  }
+
+  .detalhes__conteudo section {
+    display: grid;
+    gap: var(--espaco-2xs);
+  }
+
+  .detalhes__conteudo section + section {
+    padding-block-start: var(--espaco-m);
+    border-block-start: 1px solid var(--card-padrao-borda);
+  }
+
+  /* Etiquetas (temas e hobbies): não clicáveis, no estilo dos selos. */
+  .detalhes__etiquetas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-2xs);
+  }
+
+  .detalhes__etiquetas li {
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--selo-borda);
+    border-radius: var(--raio-pilula);
+    background: var(--selo-fundo);
+    color: var(--selo-texto);
+    font-size: var(--passo--1);
+    font-weight: 600;
+  }
+
+  .detalhes__mentorias {
+    display: grid;
+    gap: var(--espaco-xs);
+  }
+
+  .detalhes__mentorias li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--espaco-xs);
+    max-width: none;
+  }
+
+  .detalhes__conteudo a {
+    color: var(--card-padrao-link);
+    font-weight: var(--peso-negrito);
+  }
+
+  .detalhes__periodo {
+    color: var(--card-padrao-texto-suave);
+    font-size: var(--passo--1);
+  }
+
+  /* ---- Fechar ---- */
+  .detalhes__fechar {
+    position: absolute;
+    inset-block-start: var(--espaco-xs);
+    inset-inline-end: var(--espaco-xs);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--selo-borda);
+    border-radius: 50%;
+    background: var(--selo-fundo);
+    color: var(--selo-texto);
+  }
+
+  .detalhes__fechar svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+
+  @media (width >= 48rem) {
+    .detalhes__caixa {
+      grid-template-columns: 19rem minmax(0, 1fr);
+      min-height: 30rem;
+    }
+
+    .detalhes__painel {
+      --foto-lado: 100%;
+
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .detalhes__identidade {
+      padding-inline-end: 0;
+    }
+
+    .detalhes__redes {
+      display: grid;
+    }
+
+    .detalhes__conteudo {
+      padding: var(--espaco-l);
+      padding-inline-end: 4.5rem;
+    }
+  }
+</style>

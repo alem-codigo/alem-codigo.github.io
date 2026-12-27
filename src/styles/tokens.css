@@ -53,6 +53,22 @@
     /* ---- Destaque do mentor (cargo, empresa e ícones das redes): ameixa no claro, azul no escuro ---- */
     --mentor-destaque: light-dark(#793670, #4aa9f2);
     --mentor-destaque-fundo: light-dark(#f3e4f0, #10283d); /* hover dos ícones das redes */
+    /* Painel dos detalhes do mentor (/mentores): degradê do violeta ao preto, igual nos dois temas. */
+    --mentor-painel-1: #693d84;
+    --mentor-painel-2: #0e0c15;
+    --mentor-painel-texto: #ffffff;
+    --mentor-painel-destaque: #f0b8e6;
+
+    /* ---- Quebra-cabeça dos eixos (/eixos) ----
+     * Véu sobre as fotos e textos em cima dele. A peça "você" é branca solta e roxa encaixada. Tudo igual nos dois temas. */
+    --peca-veu: #2a1d3b;
+    --peca-texto: #ffffff;
+    --peca-rotulo: #f0b8e6;
+    --peca-voce-fundo: #ffffff;
+    --peca-voce-texto: #2b2b3d;
+    --peca-voce-titulo: #793670;
+    --peca-voce-link: #693d84;
+    --peca-voce-encaixada: #693d84;
 
     /* ---- Luz que acompanha o mouse nos cards (.card--brilho) ----
      * Claro: branco (reflexo sob o cursor) + azul #0c91ed. Escuro: violeta + ameixa.

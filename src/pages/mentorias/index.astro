@@ -1,408 +1,399 @@
 ---
 /**
- * Listagem de mentorias (/mentorias) em três seções:
- * - Mentorias ativas: inscrições abertas e em breve (sem nenhuma, uma caixa oferece o aviso de novas turmas);
- * - Mentorias em andamento: inscrições encerradas e turmas acontecendo;
- * - Mentorias já realizadas: encerradas, da mais recente para a mais antiga, no mosaico que rola para
- *   o lado (GaleriaEncerradas), sem pílula (D-17).
- * Nos cards das duas primeiras, a pílula mostra a situação exata.
+ * Mentorias (/mentorias): o histórico do programa em linha do tempo (D-40).
+ * - Faixas no topo (#agora) só quando há turma com inscrições abertas, em breve ou em andamento;
+ * - Linha do tempo das realizadas, da mais recente para a mais antiga, agrupadas por ano. A linha
+ *   inteira leva à página da mentoria; a avaliação só aparece com respostas suficientes (D-26);
+ * - "Me avise" no fim (D-19; sem FORM_AVISO, o link da newsletter).
  *
- * Filtros por situação, eixo e parceria com JavaScript, refletidos na URL (`?status=…&eixo=…&parceria=…`),
- * para o botão "Inscrições abertas" do cabeçalho chegar já filtrado e o link poder ser compartilhado.
- * Sem JavaScript, os filtros não aparecem e a página mostra todas as mentorias.
+ * Filtros por ano, eixo e parceria com JavaScript, refletidos na URL (`?ano=…&eixo=…&parceria=…`),
+ * para o link poder ser compartilhado. Sem JavaScript, não aparecem e a página mostra tudo.
  */
-import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
-import { getCollection } from 'astro:content';
+import { getCollection, getEntries } from 'astro:content';
+import { Image } from 'astro:assets';
 import AvisoTurma from '../../components/AvisoTurma.astro';
-import GaleriaEncerradas from '../../components/GaleriaEncerradas.astro';
-import MentoriaCard from '../../components/MentoriaCard.astro';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
+import Estrelas from '../../components/Estrelas.astro';
+import MentorFoto from '../../components/MentorFoto.astro';
+import StatusPilula from '../../components/StatusPilula.astro';
 import Base from '../../layouts/Base.astro';
 import { hojeEmSaoPaulo } from '../../lib/datas';
-import { listagemMentorias, opcoesParceria, slugParceiro } from '../../lib/mentorias';
+import {
+  agruparPorAno,
+  avaliacaoPublicavel,
+  caminhoMentoria,
+  formatarInteiro,
+  formatarNota,
+  juntarLista,
+  listagemMentorias,
+  opcoesParceria,
+  periodoCurto,
+  slugParceiro,
+  textoInscricoes,
+} from '../../lib/mentorias';
 import { FORM_AVISO, NEWSLETTER } from '../../lib/site';
-import { ROTULO_STATUS, STATUS_COM_PILULA } from '../../lib/status';
 
 const hoje = hojeEmSaoPaulo();
-const mentorias = await getCollection('mentorias');
-const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.data.ordem);
+const [mentorias, todosEixos] = await Promise.all([getCollection('mentorias'), getCollection('eixos')]);
 const { ativas, encerradas } = listagemMentorias(
   mentorias.map((entrada) => ({ ...entrada.data, entrada })),
   hoje,
 );
 
-// Só oferece no filtro as situações, os eixos e os parceiros que têm alguma mentoria.
-const statusPresentes = STATUS_COM_PILULA.filter((s) => ativas.some((a) => a.status === s));
-const idsEixos = (m: (typeof ativas)[number]['mentoria']) => m.eixos.map((e) => e.id);
-const eixosPresentes = eixos.filter((e) => [...ativas, ...encerradas].some((a) => idsEixos(a.mentoria).includes(e.id)));
-const parceria = (m: (typeof ativas)[number]['mentoria']) => (m.parceiro ? slugParceiro(m.parceiro.nome) : '');
-const opcoesDeParceria = opcoesParceria([...ativas, ...encerradas].map((a) => a.mentoria.parceiro?.nome));
-const temFiltros = ativas.length + encerradas.length > 1;
+const realizadas = await Promise.all(
+  encerradas.map(async ({ mentoria }) => ({ ...mentoria, pessoas: await getEntries(mentoria.mentores) })),
+);
+const anos = agruparPorAno(realizadas);
 
-/** Ativas (abertas e em breve) e em andamento (inscrições encerradas ou turma acontecendo). */
-const comInscricao = ativas.filter((a) => a.status === 'inscricoes-abertas' || a.status === 'em-breve');
-const emAndamento = ativas.filter((a) => a.status === 'em-andamento' || a.status === 'inscricoes-encerradas');
-const semInscricoes = comInscricao.length === 0;
-const grupos = [
-  { id: 'ativas', titulo: 'Mentorias ativas', itens: comInscricao },
-  { id: 'andamento', titulo: 'Mentorias em andamento', itens: emAndamento },
-].filter((g) => g.itens.length > 0 || g.id === 'ativas');
+const inscricoes = realizadas.reduce((soma, m) => soma + (m.resultado?.inscritos ?? 0), 0);
+const mentores = new Set(realizadas.flatMap((m) => m.mentores.map((r) => r.id))).size;
+const numeros = [
+  { valor: realizadas.length, rotulo: realizadas.length === 1 ? 'mentoria' : 'mentorias' },
+  { valor: inscricoes, rotulo: 'inscrições' },
+  { valor: mentores, rotulo: mentores === 1 ? 'mentor' : 'mentores' },
+].filter((n) => n.valor > 0);
+
+// Só oferece no filtro os eixos e os parceiros que têm alguma mentoria realizada.
+const eixos = todosEixos
+  .filter((e) => realizadas.some((m) => m.eixos.some((r) => r.id === e.id)))
+  .sort((a, b) => a.data.ordem - b.data.ordem);
+const parcerias = opcoesParceria(realizadas.map((m) => m.parceiro?.nome));
+const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 ---
 
 <Base
   title="Mentorias"
-  description="Todas as mentorias do Além do Código: inscrições abertas, próximas turmas, turmas em andamento e mentorias encerradas."
+  description="O histórico das mentorias do Além do Código: temas, mentores, número de inscritos e avaliação de cada turma já realizada."
 >
-  <div class="container listagem">
-    <CabecalhoPagina rotulo="Mentorias" titulo="Conheça as mentorias" />
+  <div class="container historico">
+    <CabecalhoPagina
+      rotulo="Mentorias"
+      titulo="O caminho até aqui"
+      subtitulo="Todas as mentorias que já aconteceram, quem conduziu e quantos alunos se inscreveram."
+    >
+      {
+        numeros.length > 0 && (
+          <dl class="numeros">
+            {numeros.map((n) => (
+              <div>
+                <dt>{n.rotulo}</dt>
+                <dd>{formatarInteiro(n.valor)}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+    </CabecalhoPagina>
 
     {
-      temFiltros && (
+      ativas.length > 0 && (
+        <section id="agora" aria-labelledby="agora-titulo">
+          <h2 class="visualmente-oculto" id="agora-titulo">
+            Turmas atuais
+          </h2>
+          <ul class="agora" role="list">
+            {ativas.map(({ mentoria, status }) => (
+              <li class="card card--brilho faixa" data-variante={status === 'inscricoes-abertas' ? 'violeta' : undefined}>
+                <StatusPilula status={status} />
+                <a class="faixa__titulo" href={caminhoMentoria(mentoria.entrada.id)}>
+                  {mentoria.titulo}
+                </a>
+                <span class="texto-suave">{textoInscricoes(mentoria, status, hoje)}</span>
+                <span class="faixa__acao" aria-hidden="true">
+                  {status === 'inscricoes-abertas' ? 'Ver e se inscrever' : 'Ver a mentoria'} →
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      realizadas.length > 1 && (
         <form class="filtros" data-filtros aria-label="Filtrar mentorias">
-          {statusPresentes.length > 1 && (
-            <fieldset class="filtros__grupo">
-              <legend class="filtros__legenda">Situação</legend>
-              <div class="filtros__opcoes">
-                <label class="filtro">
-                  <input type="radio" name="status" value="" checked />
-                  <span>Todas</span>
-                </label>
-                {statusPresentes.map((s) => (
-                  <label class="filtro">
-                    <input type="radio" name="status" value={s} />
-                    <span>{ROTULO_STATUS[s]}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-          {eixosPresentes.length > 1 && (
-            <div class="filtros__grupo">
-              <label class="filtros__legenda" for="filtro-eixo">
-                Eixo
+          <fieldset class="filtros__anos">
+            <legend class="visualmente-oculto">Ano</legend>
+            <label class="filtro">
+              <input type="radio" name="ano" value="" checked />
+              <span>Todos os anos</span>
+            </label>
+            {anos.map(({ ano }) => (
+              <label class="filtro">
+                <input type="radio" name="ano" value={ano} />
+                <span>{ano}</span>
               </label>
-              <select class="filtros__select" id="filtro-eixo" name="eixo">
-                <option value="">Todos os eixos</option>
-                {eixosPresentes.map((e) => (
-                  <option value={e.id}>
-                    Eixo {e.data.numero} · {e.data.titulo}
-                  </option>
-                ))}
-              </select>
-            </div>
+            ))}
+          </fieldset>
+          {eixos.length > 1 && (
+            <select class="filtros__select" name="eixo" aria-label="Eixo">
+              <option value="">Todos os eixos</option>
+              {eixos.map((e) => (
+                <option value={e.id}>
+                  Eixo {e.data.numero} · {e.data.titulo}
+                </option>
+              ))}
+            </select>
           )}
-          {opcoesDeParceria.length > 0 && (
-            <div class="filtros__grupo">
-              <label class="filtros__legenda" for="filtro-parceria">
-                Parceria
-              </label>
-              <select class="filtros__select" id="filtro-parceria" name="parceria">
-                <option value="">Com e sem parceria</option>
-                {opcoesDeParceria.map((o) => (
-                  <option value={o.valor}>{o.rotulo}</option>
-                ))}
-              </select>
-            </div>
+          {parcerias.length > 0 && (
+            <select class="filtros__select" name="parceria" aria-label="Parceria">
+              <option value="">Com e sem parceria</option>
+              {parcerias.map((o) => (
+                <option value={o.valor}>{o.rotulo}</option>
+              ))}
+            </select>
           )}
-          <div class="filtros__resultado">
-            <p class="texto-suave" role="status" aria-live="polite" data-contagem />
-            <button class="filtros__limpar" type="reset" data-limpar hidden>
-              Limpar filtros
-            </button>
-          </div>
+          <button class="filtros__limpar" type="reset" data-limpar hidden>
+            Limpar filtros
+          </button>
+          <p class="visualmente-oculto" role="status" aria-live="polite" data-contagem />
         </form>
       )
     }
 
     {
-      grupos.map(({ id, titulo, itens }) => (
-        <section class="listagem__grupo" aria-labelledby={`grupo-${id}`} data-grupo>
-          <h2 class="listagem__titulo" id={`grupo-${id}`}>
-            {titulo}
-          </h2>
-          {id === 'ativas' && semInscricoes && (
-            <div class="informativo" role="note">
-              <svg class="informativo__icone" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M12 16v-4M12 8h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z" />
-              </svg>
-              <div class="informativo__texto">
-                <p class="informativo__titulo">No momento, não há mentorias com inscrições abertas ou previstas.</p>
-                {FORM_AVISO ? (
-                  <details class="informativo__aviso">
-                    <summary>Clique aqui para ser avisado de novas mentorias.</summary>
-                    <AvisoTurma
-                      mentoria="Novas mentorias (qualquer)"
-                      situacao="Sem inscrições abertas"
-                      titulo=""
-                      texto="Deixe seu e-mail e avisamos quando abrir uma nova mentoria."
-                    />
-                  </details>
-                ) : (
-                  <p>
-                    Novas turmas abrem ao longo do semestre.{' '}
-                    <a href={NEWSLETTER}>Clique aqui para ser avisado de novas mentorias</a> pela nossa newsletter.
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-          {itens.length > 0 && (
-            <ul class="grade listagem__grade" role="list">
-              {itens.map(({ mentoria, status }) => (
+      anos.map(({ ano, mentorias: doAno }) => (
+        <section class="ano" aria-labelledby={`ano-${ano}`} data-ano={ano}>
+          <div class="ano__cabecalho">
+            <h2 class="ano__numero" id={`ano-${ano}`}>
+              {ano}
+            </h2>
+            <p class="texto-suave" data-total>
+              {plural(doAno.length)}
+            </p>
+          </div>
+          <ol class="ano__linha" role="list">
+            {doAno.map((m) => {
+              const nota = avaliacaoPublicavel(m.resultado);
+              const { inscritos, concluintes } = m.resultado ?? {};
+              return (
                 <li
+                  class="evento"
                   data-item
-                  data-status={status}
-                  data-eixos={idsEixos(mentoria).join(' ')}
-                  data-parceria={parceria(mentoria)}
+                  data-eixos={m.eixos.map((e) => e.id).join(' ')}
+                  data-parceria={m.parceiro ? slugParceiro(m.parceiro.nome) : ''}
                 >
-                  <MentoriaCard mentoria={mentoria.entrada} status={status} hoje={hoje} />
+                  <article class="card card--brilho evento__card">
+                    <div class="evento__capa">
+                      {m.capa ? (
+                        <Image src={m.capa} alt="" widths={[320, 640]} sizes="(width >= 48rem) 15rem, 100vw" />
+                      ) : (
+                        <span class="capa-padrao" />
+                      )}
+                    </div>
+                    <div class="evento__texto">
+                      <p class="evento__periodo">
+                        {periodoCurto(m.realizacao.inicio, m.realizacao.fim)}
+                        {m.parceiro && <span>Em parceria com {m.parceiro.nome}</span>}
+                      </p>
+                      <h3 class="evento__titulo">
+                        <a href={caminhoMentoria(m.entrada.id)}>{m.titulo}</a>
+                      </h3>
+                      <div class="evento__mentores">
+                        <span class="evento__fotos" aria-hidden="true">
+                          {m.pessoas.map((p) => (
+                            <MentorFoto foto={p.data.foto} lado={80} />
+                          ))}
+                        </span>
+                        <p>{juntarLista(m.pessoas.map((p) => p.data.nome))}</p>
+                      </div>
+                      {nota && (
+                        <p class="evento__avaliacao">
+                          <Estrelas media={nota.media} id={`estrelas-${m.entrada.id}`} />
+                          <strong>{formatarNota(nota.media)} de 5</strong>
+                          <span>
+                            {formatarInteiro(nota.respostas)} avaliações
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                    {inscritos !== undefined && (
+                      <p class="evento__inscritos">
+                        <strong>{formatarInteiro(inscritos)}</strong>
+                        <span>{inscritos === 1 ? 'inscrito' : 'inscritos'}</span>
+                        {concluintes !== undefined && (
+                          <span>
+                            {formatarInteiro(concluintes)} {concluintes === 1 ? 'concluinte' : 'concluintes'}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                  </article>
                 </li>
-              ))}
-            </ul>
-          )}
+              );
+            })}
+          </ol>
         </section>
       ))
     }
-    <div class="listagem__vazio" data-vazio-filtro hidden>
-      <p class="listagem__vazio-titulo">Nenhuma turma ativa ou em andamento com esses filtros</p>
-      <p class="texto-suave">Tente outra combinação de filtros.</p>
-    </div>
 
+    <div class="vazio" data-vazio hidden>
+      <p class="vazio__titulo">Nenhuma mentoria com esses filtros</p>
+      <p class="texto-suave">Tente outra combinação.</p>
+    </div>
   </div>
 
-  {
-    encerradas.length > 0 && (
-      <section class="encerradas" id="encerradas" aria-labelledby="encerradas-titulo" data-secao="encerradas">
-        <GaleriaEncerradas
-          rotuloId="encerradas-titulo"
-          itens={encerradas.map(({ mentoria }) => ({
-            entrada: mentoria.entrada,
-            eixos: idsEixos(mentoria).join(' '),
-            parceria: parceria(mentoria),
-          }))}
-        >
-          <Fragment slot="cabecalho">
-            <h2 class="listagem__titulo" id="encerradas-titulo">
-              Mentorias já realizadas
-            </h2>
-          </Fragment>
-        </GaleriaEncerradas>
-      </section>
-    )
-  }
+  <section class="proxima" aria-labelledby="proxima-titulo">
+    <div class="container proxima__conteudo">
+      <div class="proxima__texto">
+        <h2 id="proxima-titulo">A próxima pode ter você</h2>
+        <p class="texto-suave">Novas turmas abrem ao longo do semestre, sempre gratuitas.</p>
+      </div>
+      {
+        FORM_AVISO ? (
+          <AvisoTurma
+            mentoria="Novas mentorias (qualquer)"
+            situacao={ativas.some((a) => a.status === 'inscricoes-abertas') ? 'Com inscrições abertas' : 'Sem inscrições abertas'}
+            titulo=""
+            texto="Deixe seu e-mail e avisamos quando abrir uma nova mentoria."
+          />
+        ) : (
+          <a class="botao" href={NEWSLETTER}>
+            Receber avisos pela newsletter
+          </a>
+        )
+      }
+    </div>
+  </section>
 </Base>
 
 <script>
   const form = document.querySelector<HTMLFormElement>('[data-filtros]');
 
   if (form) {
-    const itens = [...document.querySelectorAll<HTMLElement>('[data-item]')];
-    const grupos = [...document.querySelectorAll<HTMLElement>('[data-grupo]')];
-    const encerradas = document.querySelector<HTMLElement>('[data-secao="encerradas"]');
-    const contagem = form.querySelector<HTMLElement>('[data-contagem]')!;
+    const secoes = [...document.querySelectorAll<HTMLElement>('[data-ano]')];
+    const vazio = document.querySelector<HTMLElement>('[data-vazio]')!;
     const limpar = form.querySelector<HTMLButtonElement>('[data-limpar]')!;
-    const vazioFiltro = document.querySelector<HTMLElement>('[data-vazio-filtro]');
+    const contagem = form.querySelector<HTMLElement>('[data-contagem]')!;
+    const NOMES = ['ano', 'eixo', 'parceria'] as const;
+    const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 
-    const valor = (nome: string): string => {
-      const campo = form.elements.namedItem(nome);
-      if (campo instanceof RadioNodeList || campo instanceof HTMLSelectElement) return campo.value;
-      return '';
-    };
-
-    const FILTROS = ['status', 'eixo', 'parceria'] as const;
-
-    // Só aceita da URL valores que existem nos filtros (ignora valores desconhecidos).
-    const aplicarDaUrl = () => {
-      const params = new URLSearchParams(location.search);
-      const status = params.get('status') ?? '';
-      const radio = form.querySelector<HTMLInputElement>(`input[name="status"][value="${CSS.escape(status)}"]`);
-      if (radio) radio.checked = true;
-      for (const nome of ['eixo', 'parceria']) {
-        const select = form.querySelector<HTMLSelectElement>(`select[name="${nome}"]`);
-        const v = params.get(nome) ?? '';
-        if (select && [...select.options].some((o) => o.value === v)) select.value = v;
-      }
-    };
-
-    const passaParceria = (item: HTMLElement, filtro: string): boolean => {
-      const p = item.dataset.parceria ?? '';
-      if (!filtro) return true;
-      return filtro === 'qualquer' ? p !== '' : p === filtro;
-    };
+    const valor = (nome: string): string => String(new FormData(form).get(nome) ?? '');
 
     const filtrar = () => {
-      const status = valor('status');
-      const eixo = valor('eixo');
-      const parceria = valor('parceria');
+      const [ano, eixo, parceria] = NOMES.map(valor);
       let visiveis = 0;
-
-      for (const item of itens) {
-        const passaStatus = !status || item.dataset.status === status;
-        const passaEixo = !eixo || (item.dataset.eixos ?? '').split(' ').includes(eixo);
-        item.hidden = !(passaStatus && passaEixo && passaParceria(item, parceria));
-        if (!item.hidden) visiveis++;
+      for (const secao of secoes) {
+        let doAno = 0;
+        for (const item of secao.querySelectorAll<HTMLElement>('[data-item]')) {
+          const p = item.dataset.parceria ?? '';
+          const passa =
+            (!ano || secao.dataset.ano === ano) &&
+            (!eixo || (item.dataset.eixos ?? '').split(' ').includes(eixo)) &&
+            (!parceria || (parceria === 'qualquer' ? p !== '' : p === parceria));
+          item.hidden = !passa;
+          if (passa) doAno++;
+        }
+        secao.hidden = doAno === 0;
+        secao.querySelector('[data-total]')!.textContent = plural(doAno);
+        visiveis += doAno;
       }
-
-      // Seção com cards e nenhum visível some (a de ativas sem turmas fica, com a caixa de aviso).
-      let ativosVisiveis = 0;
-      let ativosTotal = 0;
-      for (const grupo of grupos) {
-        const doGrupo = [...grupo.querySelectorAll<HTMLElement>('[data-item]')];
-        const vis = doGrupo.filter((i) => !i.hidden).length;
-        grupo.hidden = doGrupo.length > 0 && vis === 0;
-        ativosVisiveis += vis;
-        ativosTotal += doGrupo.length;
-      }
-      if (vazioFiltro) vazioFiltro.hidden = ativosVisiveis > 0 || ativosTotal === 0;
-      if (encerradas) encerradas.hidden = ![...encerradas.querySelectorAll<HTMLElement>('[data-item]')].some((i) => !i.hidden);
-
-      const filtrando = Boolean(status || eixo || parceria);
-      limpar.hidden = !filtrando;
-      contagem.textContent = filtrando
-        ? `${visiveis} ${visiveis === 1 ? 'mentoria encontrada' : 'mentorias encontradas'}`
-        : `${itens.length} ${itens.length === 1 ? 'mentoria' : 'mentorias'}`;
+      vazio.hidden = visiveis > 0;
+      limpar.hidden = !(ano || eixo || parceria);
+      contagem.textContent = plural(visiveis);
 
       const params = new URLSearchParams();
-      for (const nome of FILTROS) {
-        const v = valor(nome);
-        if (v) params.set(nome, v);
-      }
+      for (const nome of NOMES) if (valor(nome)) params.set(nome, valor(nome));
       const busca = params.toString();
-      history.replaceState(null, '', busca ? `?${busca}${location.hash}` : location.pathname + location.hash);
-      // A galeria de encerradas remonta a rolagem com os itens visíveis.
-      document.dispatchEvent(new CustomEvent('listagem:filtrada'));
+      history.replaceState(null, '', (busca ? `?${busca}` : location.pathname) + location.hash);
     };
+
+    // Só aceita da URL valores que existem nos filtros.
+    const daUrl = new URLSearchParams(location.search);
+    for (const nome of NOMES) {
+      const v = daUrl.get(nome) ?? '';
+      const radio = form.querySelector<HTMLInputElement>(`input[name="${nome}"][value="${CSS.escape(v)}"]`);
+      const select = form.querySelector<HTMLSelectElement>(`select[name="${nome}"]`);
+      if (radio) radio.checked = true;
+      if (select && [...select.options].some((o) => o.value === v)) select.value = v;
+    }
 
     form.addEventListener('change', filtrar);
     form.addEventListener('submit', (e) => e.preventDefault());
-    // O reset do formulário volta aos valores iniciais; filtra depois que o navegador os aplica.
+    // O reset volta aos valores iniciais; filtra depois que o navegador os aplica.
     form.addEventListener('reset', () => requestAnimationFrame(filtrar));
-    aplicarDaUrl();
     filtrar();
   }
 </script>
 
 <style>
-  .listagem {
-    display: flex;
-    flex-direction: column;
-    gap: var(--espaco-xl);
+  .historico {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espaco-l);
     padding-block: var(--espaco-xl) var(--espaco-2xl);
   }
 
-
-  /* ---- Seções: ativas e em andamento ---- */
-  .listagem__grupo {
-    display: grid;
-    gap: var(--espaco-m);
-  }
-
-  .listagem__grupo[hidden] {
-    display: none;
-  }
-
-  .listagem__titulo {
-    font-size: var(--passo-2);
-  }
-
-  /* Até 3 cards por linha, como na home. */
-  .listagem__grade {
-    --grade-min: max(18rem, calc((100% - 2 * var(--espaco-m)) / 3));
-  }
-
-  .listagem__grade > li {
-    display: grid;
-  }
-
-  .listagem__grade > li[hidden],
-  .encerradas[hidden] {
-    display: none;
-  }
-
-  /* Encerradas: faixa de ponta a ponta, para o mosaico rolar até as bordas da tela. */
-  .encerradas {
-    padding-block: var(--espaco-xl) var(--espaco-2xl);
-    border-block-start: var(--borda);
-    background: var(--cor-faixa);
-  }
-
-  .listagem__vazio {
-    display: grid;
-    gap: var(--espaco-2xs);
-    padding: var(--espaco-l);
-    border: 1px dashed var(--cor-borda);
-    border-radius: var(--raio-l);
-  }
-
-  .listagem__vazio[hidden] {
-    display: none;
-  }
-
-  /* ---- Caixa de informação: sem inscrições abertas nem turmas previstas ---- */
-  .informativo {
+  /* ---- Números ---- */
+  .numeros {
     display: flex;
-    align-items: flex-start;
-    gap: var(--espaco-s);
-    padding: var(--espaco-m);
-    border: 1px solid color-mix(in srgb, var(--cor-link) 45%, var(--cor-borda));
-    border-radius: var(--raio-l);
-    background: var(--card-violeta-fundo);
-    color: var(--card-violeta-texto);
+    flex-wrap: wrap;
+    gap: var(--espaco-xs) var(--espaco-l);
   }
 
-  .informativo__icone {
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-    margin-block-start: 0.1em;
-    color: var(--cor-link);
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .numeros div {
+    display: flex;
+    flex-direction: column-reverse;
   }
 
-  .informativo__texto {
+  .numeros dt {
+    color: var(--cor-texto-suave);
+  }
+
+  .numeros dd {
+    margin: 0;
+    color: var(--icone-cor);
+    font-size: var(--passo-5);
+    font-weight: var(--peso-titulo);
+    line-height: 1;
+  }
+
+  /* ---- Faixas das turmas atuais ---- */
+  .agora {
     display: grid;
     gap: var(--espaco-2xs);
   }
 
-  .informativo__titulo {
-    font-size: var(--passo-1);
-    font-weight: var(--peso-negrito);
-  }
-
-  .informativo a,
-  .informativo summary {
-    color: var(--card-violeta-link);
-    font-weight: var(--peso-negrito);
-  }
-
-  .informativo summary {
-    min-height: 2.75rem;
-    display: flex;
+  .faixa {
+    flex-flow: row wrap;
     align-items: center;
-    width: fit-content;
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
-    cursor: pointer;
-    list-style: none;
+    gap: var(--espaco-2xs) var(--espaco-s);
+    max-width: none;
+    padding: var(--espaco-s) var(--espaco-m);
   }
 
-  .informativo summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .informativo__aviso[open] summary {
-    margin-block-end: var(--espaco-2xs);
-  }
-
-  .listagem__vazio-titulo {
+  .card a.faixa__titulo {
+    color: var(--_texto);
     font-size: var(--passo-1);
+    font-weight: var(--peso-titulo);
+    text-decoration: none;
+  }
+
+  .faixa__acao {
+    margin-inline-start: auto;
+    color: var(--_link);
     font-weight: var(--peso-negrito);
   }
 
-  /* ---- Filtros: só com JavaScript (sem ele, a página mostra todas) ---- */
+  /* O link cobre a faixa ou o card inteiro. */
+  .faixa__titulo::after,
+  .evento__titulo a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--raio-l);
+  }
+
+  :is(.faixa__titulo, .evento__titulo a):focus-visible {
+    outline: none;
+  }
+
+  :is(.faixa__titulo, .evento__titulo a):focus-visible::after {
+    outline: 3px solid var(--cor-foco);
+    outline-offset: 2px;
+  }
+
+  /* ---- Filtros: só com JavaScript ---- */
   .filtros {
     display: none;
   }
@@ -410,37 +401,21 @@ const grupos = [
   :global(.js) .filtros {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
-    gap: var(--espaco-s) var(--espaco-l);
+    align-items: center;
+    gap: var(--espaco-2xs);
   }
 
-  /* Sem gap: a <legend> não participa do grid; a margem alinha os dois rótulos. */
-  .filtros__grupo {
-    display: grid;
+  .filtros__anos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-3xs);
     min-width: 0;
     margin: 0;
+    margin-inline-end: auto;
     padding: 0;
     border: 0;
   }
 
-  .filtros__legenda {
-    padding: 0;
-    margin-block-end: var(--espaco-2xs);
-    color: var(--cor-texto-suave);
-    font-family: var(--fonte-mono);
-    font-size: var(--passo--1);
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .filtros__opcoes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--espaco-3xs);
-  }
-
-  /* Opção de situação: rádio nativo escondido, rótulo em forma de pílula com alvo de 44px. */
   .filtro {
     position: relative;
     display: inline-flex;
@@ -450,7 +425,6 @@ const grupos = [
     border: 1px solid var(--cor-borda);
     border-radius: var(--raio-pilula);
     background: var(--card-padrao-fundo);
-    color: var(--cor-texto);
     font-size: var(--passo--1);
     font-weight: var(--peso-negrito);
     cursor: pointer;
@@ -490,14 +464,10 @@ const grupos = [
     font-size: var(--passo--1);
   }
 
-  .filtros__resultado {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--espaco-2xs) var(--espaco-s);
-    min-height: 2.75rem;
-    margin-inline-start: auto;
-    font-size: var(--passo--1);
+  @media (width >= 48rem) {
+    .filtros__select {
+      max-width: 15rem;
+    }
   }
 
   .filtros__limpar {
@@ -507,19 +477,289 @@ const grupos = [
     background: none;
     color: var(--cor-link);
     font: inherit;
+    font-size: var(--passo--1);
     font-weight: var(--peso-negrito);
     text-decoration: underline;
     text-underline-offset: 0.18em;
     cursor: pointer;
   }
 
-  .filtros__limpar[hidden] {
+  .filtros__limpar[hidden],
+  .ano[hidden],
+  .evento[hidden],
+  .vazio[hidden] {
     display: none;
   }
 
-  @media (width < 48rem) {
-    .filtros__resultado {
-      margin-inline-start: 0;
+  /* ---- Linha do tempo ---- */
+  .ano {
+    display: grid;
+    gap: var(--espaco-s);
+  }
+
+  .ano__cabecalho {
+    display: flex;
+    align-items: baseline;
+    gap: var(--espaco-xs);
+  }
+
+  .ano__numero {
+    font-size: var(--passo-5);
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  .ano__linha {
+    --_trilho: 0.1875rem;
+
+    display: grid;
+    gap: var(--espaco-2xs);
+    padding-inline-start: var(--espaco-s);
+    border-inline-start: var(--_trilho) solid var(--selo-borda);
+  }
+
+  .evento {
+    position: relative;
+    max-width: none;
+  }
+
+  /* Marco sobre o trilho, na altura do período. */
+  .evento::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(var(--espaco-s) + 0.35rem);
+    inset-inline-start: calc(-1 * var(--espaco-s) - var(--_trilho) / 2 - 0.5625rem);
+    width: 1.125rem;
+    aspect-ratio: 1;
+    border: 0.25rem solid var(--cor-fundo);
+    border-radius: 50%;
+    background: var(--icone-cor);
+    transition: scale var(--duracao-lenta) var(--curva);
+  }
+
+  /* Parado, o evento fica direto na página; com o mouse ou o foco, vira um card. */
+  .evento__card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espaco-s);
+    padding: var(--espaco-s);
+    border-color: transparent;
+    background: transparent;
+    transition:
+      background-color var(--duracao-lenta) var(--curva),
+      border-color var(--duracao-lenta) var(--curva),
+      translate var(--duracao-lenta) var(--curva),
+      box-shadow var(--duracao-lenta) var(--curva);
+  }
+
+  .evento__card:is(:hover, :focus-within) {
+    border-color: var(--_borda);
+    background: var(--_fundo);
+  }
+
+  .evento:is(:hover, :focus-within)::before {
+    scale: 1.3;
+  }
+
+  .evento__capa {
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--raio-m);
+  }
+
+  .evento__capa > :global(*) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.5s var(--curva);
+  }
+
+  .evento__card:is(:hover, :focus-within) .evento__capa > :global(*) {
+    scale: 1.06;
+  }
+
+  .evento__texto {
+    display: grid;
+    align-content: start;
+    gap: var(--espaco-2xs);
+    min-width: 0;
+  }
+
+  .evento__texto p {
+    max-width: none;
+  }
+
+  .evento__periodo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--espaco-xs);
+    color: var(--icone-cor);
+    font-family: var(--fonte-mono);
+    font-size: var(--passo--1);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .evento__periodo span {
+    color: var(--_texto-suave);
+    font-family: var(--fonte-texto);
+    font-weight: 600;
+    text-transform: none;
+  }
+
+  .evento__titulo {
+    font-size: var(--passo-1);
+    text-wrap: balance;
+  }
+
+  .card .evento__titulo a {
+    color: inherit;
+    text-decoration: none;
+    transition: color var(--duracao) var(--curva);
+  }
+
+  .evento__card:is(:hover, :focus-within) .evento__titulo a {
+    color: var(--_link);
+  }
+
+  .evento__mentores {
+    display: flex;
+    align-items: center;
+    gap: var(--espaco-2xs);
+    color: var(--_texto-suave);
+    font-size: var(--passo--1);
+  }
+
+  .evento__fotos {
+    --foto-lado: 2.125rem;
+
+    display: flex;
+    gap: 0.2rem;
+  }
+
+  .evento__avaliacao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--espaco-2xs);
+    font-size: var(--passo--1);
+  }
+
+  .evento__avaliacao span {
+    color: var(--_texto-suave);
+  }
+
+  .evento__inscritos {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--espaco-2xs);
+    color: var(--_texto-suave);
+    font-size: var(--passo--1);
+  }
+
+  .evento__inscritos strong {
+    color: var(--icone-cor);
+    font-size: var(--passo-3);
+    font-weight: var(--peso-titulo);
+    line-height: 1.1;
+  }
+
+  @media (width >= 48rem) {
+    .evento__card {
+      grid-template-columns: 13rem minmax(0, 1fr) 6.5rem;
+      align-items: start;
+    }
+
+    .evento__inscritos {
+      grid-column: 3;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .evento__inscritos strong {
+      font-size: var(--passo-4);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .ano {
+      grid-template-columns: 9.5rem minmax(0, 1fr);
+      gap: var(--espaco-m);
+    }
+
+    /* O ano acompanha a rolagem, abaixo do cabeçalho fixo. */
+    .ano__cabecalho {
+      position: sticky;
+      inset-block-start: 6rem;
+      align-self: start;
+      flex-direction: column;
+      gap: var(--espaco-3xs);
+      padding-block-start: var(--espaco-s);
+    }
+
+    .evento__card {
+      grid-template-columns: 15rem minmax(0, 1fr) 7rem;
+      gap: var(--espaco-m);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .evento__capa > :global(*) {
+      transition: none;
+    }
+
+    .evento__card:is(:hover, :focus-within) .evento__capa > :global(*),
+    .evento:is(:hover, :focus-within)::before {
+      scale: none;
+    }
+  }
+
+  .vazio {
+    display: grid;
+    gap: var(--espaco-3xs);
+    padding: var(--espaco-l);
+    border: 1px dashed var(--cor-borda);
+    border-radius: var(--raio-l);
+  }
+
+  .vazio__titulo {
+    font-size: var(--passo-1);
+    font-weight: var(--peso-negrito);
+  }
+
+  /* ---- Me avise ---- */
+  .proxima {
+    padding-block: var(--espaco-xl);
+    border-block-start: var(--borda);
+    background: var(--cor-faixa);
+  }
+
+  /* A faixa encosta no rodapé, sem a margem dele. */
+  :global(main:has(.proxima) + .rodape) {
+    margin-block-start: 0;
+  }
+
+  .proxima__conteudo {
+    display: grid;
+    gap: var(--espaco-m);
+  }
+
+  .proxima__texto {
+    display: grid;
+    align-content: start;
+    gap: var(--espaco-2xs);
+  }
+
+  .proxima__texto h2 {
+    font-size: var(--passo-3);
+  }
+
+  @media (width >= 48rem) {
+    .proxima__conteudo {
+      grid-template-columns: 1fr minmax(0, 28rem);
+      gap: var(--espaco-xl);
     }
   }
 </style>

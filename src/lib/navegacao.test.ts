@@ -41,8 +41,8 @@ describe('destinoInscricoes', () => {
     expect(destinoInscricoes(lista, hoje)).toBe('/mentorias/m1-26a/');
   });
 
-  it('com várias abertas, leva à listagem filtrada', () => {
+  it('com várias abertas, leva às turmas atuais da página de mentorias', () => {
     const lista = [mentoria('m1-26a', '2026-11-01', '2026-11-10'), mentoria('m2-26a', '2026-11-05', '2026-11-05')];
-    expect(destinoInscricoes(lista, hoje)).toBe('/mentorias/?status=inscricoes-abertas');
+    expect(destinoInscricoes(lista, hoje)).toBe('/mentorias/#agora');
   });
 });

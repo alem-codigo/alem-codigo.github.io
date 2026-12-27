@@ -64,6 +64,20 @@ const pares: Par[] = [
   // Destaque do mentor: cargo/empresa (texto) e ícones das redes, também sobre o fundo do hover
   ['--mentor-destaque', '--card-padrao-fundo', AA.texto],
   ['--mentor-destaque', '--mentor-destaque-fundo', AA.componente],
+  // Painel dos detalhes do mentor: textos sobre as duas pontas do degradê
+  ...(['--mentor-painel-1', '--mentor-painel-2'] as const).flatMap((fundo): Par[] => [
+    ['--mentor-painel-texto', fundo, AA.texto],
+    ['--mentor-painel-destaque', fundo, AA.texto],
+  ]),
+
+  // Quebra-cabeça dos eixos: textos sobre o véu das fotos e na peça "você"
+  ['--peca-texto', '--peca-veu', AA.texto],
+  ['--peca-rotulo', '--peca-veu', AA.texto],
+  ['--peca-voce-texto', '--peca-voce-fundo', AA.texto],
+  ['--peca-voce-titulo', '--peca-voce-fundo', AA.texto],
+  ['--peca-voce-link', '--peca-voce-fundo', AA.texto],
+  ['--peca-texto', '--peca-voce-encaixada', AA.texto],
+  ['--peca-rotulo', '--peca-voce-encaixada', AA.texto],
 
   // Cards
   ...(['padrao', 'violeta', 'grafite'] as const).flatMap((v): Par[] => [

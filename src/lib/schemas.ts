@@ -255,6 +255,13 @@ const semItensVazios = (v: unknown) =>
 export const listaSemVazios = <T extends z.ZodType>(item: T, minimo = 0, mensagem = '') =>
   z.preprocess(semItensVazios, z.array(item).min(minimo, mensagem));
 
+/** Detalhes do mentor (/mentores), todos opcionais: cada bloco só aparece se estiver preenchido. */
+export const detalhesMentor = {
+  temas: listaSemVazios(texto),
+  projetos: listaSemVazios(z.object({ nome: texto, url: opcional(urlHttps) })),
+  hobbies: listaSemVazios(texto),
+};
+
 /** Itens de uma lista com título (ex.: competências técnicas): ao menos um item. */
 const itensObrigatorios = (campo: string) => listaSemVazios(texto, 1, `${campo}: inclua ao menos um item`);
 

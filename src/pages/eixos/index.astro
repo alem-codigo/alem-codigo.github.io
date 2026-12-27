@@ -1,95 +1,55 @@
 ---
 /**
- * Os eixos da aprendizagem (/eixos): os eixos como peças de quebra-cabeça encaixadas numa grade,
- * mais a peça final, "a peça que falta é você", que leva às mentorias.
+ * Os eixos da aprendizagem (/eixos): um quebra-cabeça montado com as fotos de capa dos eixos e a
+ * peça "você", solta, inclinada e branca, que se encaixa e fica roxa com o mouse ou o foco (D-39).
  *
- * - Cada peça é um SVG (src/lib/quebraCabeca.ts) com a cor dos cards e contorno em ameixa; vizinhas
- *   dividem o mesmo traçado (uma linha só). As abas ficam fora do centro e variam de tamanho.
- * - O quebra-cabeça continua em volta da grade, em peças "fantasmas" que somem num degradê; perto da
- *   peça "você" não há fantasmas e os lados de fora dela são retos: é ela que fecha o quebra-cabeça.
- * - A peça "você" fica solta, longe da vaga, girada e tracejada; com o mouse (ou o foco), encaixa.
- * - Com o mouse, as peças acendem com a luz de duas cores dos cards, recortada no formato da peça.
- * As abas dependem de quantas colunas há: cada peça (e o anel) traz as três versões (3, 2 e 1
- * coluna) e o CSS mostra a da largura da tela.
+ * - A geometria vem de src/lib/quebraCabeca.ts, em três arranjos: montado (computador), 2 colunas
+ *   (tablet) e 1 coluna (celular). Cada peça traz as três formas; o CSS usa a da largura da tela.
+ * - As formas são `clipPath` em `objectBoundingBox`, então escalam com a peça, e o clique respeita o
+ *   recorte. As posições são porcentagens da área, que tem a proporção do arranjo.
+ * - Eixo sem capa usa a capa padrão. Com um número de eixos diferente de cinco, o computador usa a
+ *   grade de 3 colunas.
  */
-import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
 import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
+import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
 import Base from '../../layouts/Base.astro';
-import { caminhoEixo, ICONES_EIXO } from '../../lib/eixos';
-import { caminhoDaPeca, ladosInfinitos, medidas, variacoesDaCasa, type Lados } from '../../lib/quebraCabeca';
+import { caminhoEixo } from '../../lib/eixos';
+import { ARRANJO_MONTADO, arranjoEmGrade, caixaDaPeca, caminhoDaPeca } from '../../lib/quebraCabeca';
 
 const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.data.ordem);
+const total = eixos.length + 1; // + a peça "você"
 
-/** Célula em unidades do SVG (proporção da peça). A margem acomoda as abas que saem da célula. */
-const M = medidas(360, 330);
-const MARGEM = Math.ceil(M.profundidade * 1.15 + 4);
-const COLUNAS = [3, 2, 1] as const;
-const TOTAL = eixos.length + 1; // + a peça "você"
-const VOCE = TOTAL - 1;
+const ARRANJOS = [
+  { id: 'g', arranjo: total === ARRANJO_MONTADO.pecas.length ? ARRANJO_MONTADO : arranjoEmGrade(total, 3, 384, 320, 30) },
+  { id: 'm', arranjo: arranjoEmGrade(total, 2, 352, 280, 26) },
+  { id: 'p', arranjo: arranjoEmGrade(total, 1, 358, 262, 26) },
+];
 
-/** Encaixes da peça i: a "você" tem os lados de fora da grade retos (ela fecha o quebra-cabeça). */
-function ladosNaGrade(i: number, colunas: number): Lados {
-  const linhas = Math.ceil(TOTAL / colunas);
-  const l = Math.floor(i / colunas);
-  const c = i % colunas;
-  const lados = ladosInfinitos(l, c);
-  if (i !== VOCE) return lados;
-  return {
-    topo: l === 0 ? 0 : lados.topo,
-    direita: c === colunas - 1 ? 0 : lados.direita,
-    base: l === linhas - 1 ? 0 : lados.base,
-    esquerda: c === 0 ? 0 : lados.esquerda,
-  };
-}
+const pct = (v: number, de: number) => `${Math.round((v / de) * 1e5) / 1e3}%`;
 
-const viewBox = `${-MARGEM} ${-MARGEM} ${M.largura + 2 * MARGEM} ${M.altura + 2 * MARGEM}`;
+const pecas = [...eixos, null].map((eixo, i) => ({
+  eixo,
+  formas: ARRANJOS.map(({ id, arranjo }) => {
+    const c = caixaDaPeca(arranjo, i);
+    return { id, caixa: c, d: caminhoDaPeca(arranjo, i, c.x, c.y) };
+  }),
+  // Caixa (com a folga das abas) e a própria folga, por arranjo: --g-x, --g-y, --g-l, --g-a, --g-fx, --g-fy…
+  estilo: ARRANJOS.map(({ id, arranjo }) => {
+    const c = caixaDaPeca(arranjo, i);
+    const folga = arranjo.pecas[i]!.x - c.x;
+    return [
+      `--${id}-x:${pct(c.x, arranjo.largura)}`,
+      `--${id}-y:${pct(c.y, arranjo.altura)}`,
+      `--${id}-l:${pct(c.largura, arranjo.largura)}`,
+      `--${id}-a:${pct(c.altura, arranjo.altura)}`,
+      `--${id}-fx:${pct(folga, c.largura)}`,
+      `--${id}-fy:${pct(folga, c.altura)}`,
+    ].join(';');
+  }).join(';'),
+}));
 
-/** Máscara (data URI) com o formato da peça, para recortar a luz. */
-const mascara = (d: string) =>
-  `url("data:image/svg+xml,${encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" preserveAspectRatio="none"><path d="${d}"/></svg>`,
-  )}")`;
-
-const variantes = (i: number) =>
-  COLUNAS.map((colunas) => {
-    const d = caminhoDaPeca(
-      ladosNaGrade(i, colunas),
-      M,
-      0,
-      0,
-      variacoesDaCasa(Math.floor(i / colunas), i % colunas),
-    );
-    return { colunas, d, mascara: mascara(d) };
-  });
-
-/**
- * Anel de peças fantasmas em volta da grade (uma casa a mais de cada lado), por número de colunas,
- * sem as casas encostadas na peça "você".
- */
-const aneis = COLUNAS.map((colunas) => {
-  const linhas = Math.ceil(TOTAL / colunas);
-  const lv = Math.floor(VOCE / colunas);
-  const cv = VOCE % colunas;
-  const pecas: string[] = [];
-  for (let l = -1; l <= linhas; l++) {
-    for (let c = -1; c <= colunas; c++) {
-      const dentro = l >= 0 && l < linhas && c >= 0 && c < colunas;
-      const juntoDaVoce = Math.abs(l - lv) <= 1 && Math.abs(c - cv) <= 1;
-      if (!dentro && !juntoDaVoce) {
-        pecas.push(caminhoDaPeca(ladosInfinitos(l, c), M, c * M.largura, l * M.altura, variacoesDaCasa(l, c)));
-      }
-    }
-  }
-  return {
-    colunas,
-    linhas,
-    d: pecas.join(' '),
-    viewBox: `${-M.largura} ${-M.altura} ${(colunas + 2) * M.largura} ${(linhas + 2) * M.altura}`,
-  };
-});
-
-const recuoX = `${(MARGEM / M.largura) * 100}%`;
-const recuoY = `${(MARGEM / M.altura) * 100}%`;
+const proporcoes = ARRANJOS.map(({ id, arranjo }) => `--${id}-proporcao:${arranjo.largura}/${arranjo.altura}`).join(';');
 ---
 
 <Base
@@ -103,505 +63,401 @@ const recuoY = `${(MARGEM / M.altura) * 100}%`;
       subtitulo="As mentorias se organizam em eixos que se completam. Uma turma pode trabalhar um eixo ou combinar vários."
     />
 
-    <div class="quebra-cabeca__area">
-      <!-- Relevo das peças no tema claro: a luz vem do canto superior esquerdo (brilho especular +
-           sombreado difuso nas bordas, a partir do canal alfa desfocado). -->
-      <svg class="quebra-cabeca__defs" aria-hidden="true" focusable="false">
-        <defs>
-          {[
-            { id: 'relevo-claro', brilho: 0.9, sombra: 1.36, forca: 0.35 },
-          ].map((f) => (
-            <filter id={f.id} x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
-              <feGaussianBlur in="SourceAlpha" stdDeviation="6" result="alfa" />
-              <feDiffuseLighting in="alfa" surfaceScale="7" diffuseConstant={f.sombra} lighting-color="#ffffff" result="difusa">
-                <feDistantLight azimuth="225" elevation="48" />
-              </feDiffuseLighting>
-              <feComponentTransfer in="difusa" result="difusaSuave">
-                <feFuncR type="linear" slope={f.forca} intercept={1 - f.forca} />
-                <feFuncG type="linear" slope={f.forca} intercept={1 - f.forca} />
-                <feFuncB type="linear" slope={f.forca} intercept={1 - f.forca} />
-              </feComponentTransfer>
-              <feComposite in="difusaSuave" in2="SourceAlpha" operator="in" result="difusaDentro" />
-              <feBlend in="SourceGraphic" in2="difusaDentro" mode="multiply" result="sombreado" />
-              <feSpecularLighting in="alfa" surfaceScale="7" specularConstant={f.brilho} specularExponent="22" lighting-color="#ffffff" result="especular">
-                <feDistantLight azimuth="225" elevation="38" />
-              </feSpecularLighting>
-              <feComposite in="especular" in2="SourceAlpha" operator="in" result="especularDentro" />
-              <feComposite in="sombreado" in2="especularDentro" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" />
-            </filter>
-          ))}
-        </defs>
-      </svg>
-      {
-        aneis.map((a) => (
-          <svg
-            class="quebra-cabeca__anel"
-            data-colunas={a.colunas}
-            viewBox={a.viewBox}
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            style={`--anel-x: ${100 / (a.colunas + 2)}%; --anel-y: ${100 / (a.linhas + 2)}%; --colunas: ${a.colunas}; --linhas: ${a.linhas};`}
-          >
-            <path d={a.d} />
-          </svg>
-        ))
-      }
-      <ol
-        class="quebra-cabeca"
-        role="list"
-        data-quebra-cabeca
-        style={`--recuo-x: ${recuoX}; --recuo-y: ${recuoY}; --proporcao: ${M.largura} / ${M.altura}; --folga-aba: ${((M.profundidade * 1.15 + 8) / M.largura) * 100}%;`}
-      >
+    <svg class="formas" aria-hidden="true" focusable="false">
+      <defs>
         {
-          [...eixos, null].map((e, i) => (
-            <li class:list={['peca', { 'peca--voce': !e }]}>
-              <div class="peca__corpo">
-              {variantes(i).map((v) => (
-                <svg
-                  class="peca__forma"
-                  data-colunas={v.colunas}
-                  viewBox={viewBox}
-                  preserveAspectRatio="none"
-                  aria-hidden="true"
-                >
-                  <path class="peca__fundo" d={v.d} />
-                  <path class="peca__contorno" d={v.d} />
-                </svg>
-              ))}
-              {variantes(i).map((v) => (
-                <span class="peca__luz" data-colunas={v.colunas} style={`--mascara: ${v.mascara};`} aria-hidden="true" />
-              ))}
-              {e ? (
-                <a class="peca__link" href={caminhoEixo(e.id)}>
-                  <span class="peca__topo">
-                    <span class="peca__icone">
-                      <svg aria-hidden="true" viewBox="0 0 24 24">
-                        <path d={ICONES_EIXO[e.data.icone].d} />
-                      </svg>
-                    </span>
-                    <span class="peca__numero">Eixo {e.data.numero}</span>
+          pecas.flatMap(({ formas }, i) =>
+            formas.map((f) => (
+              <clipPath id={`peca-${i}-${f.id}`} clipPathUnits="objectBoundingBox">
+                <path d={f.d} transform={`scale(${1 / f.caixa.largura} ${1 / f.caixa.altura})`} />
+              </clipPath>
+            )),
+          )
+        }
+      </defs>
+    </svg>
+
+    <ul class="quebra-cabeca" role="list" style={proporcoes}>
+      {
+        pecas.map(({ eixo, formas, estilo }, i) => (
+          <li
+            class:list={['peca', { 'peca--voce': !eixo }]}
+            style={`${estilo};${formas.map((f) => `--${f.id}-forma:url(#peca-${i}-${f.id})`).join(';')}`}
+          >
+            {!eixo && <span class="peca__vaga" aria-hidden="true" />}
+            <div class="peca__corpo">
+              {eixo ? (
+                <a class="peca__link" href={caminhoEixo(eixo.id)}>
+                  {eixo.data.capa ? (
+                    <Image
+                      class="peca__foto"
+                      src={eixo.data.capa}
+                      alt=""
+                      widths={[480, 720, 1080]}
+                      sizes="(width >= 64rem) 38rem, (width >= 40rem) 50vw, 100vw"
+                      loading={i < 3 ? 'eager' : 'lazy'}
+                      style={`object-position: center ${eixo.data.capaPosicao}%`}
+                    />
+                  ) : (
+                    <span class="peca__foto capa-padrao" />
+                  )}
+                  <span class="peca__texto">
+                    <span class="peca__numero">Eixo {eixo.data.numero}</span>
+                    <span class="peca__titulo">{eixo.data.titulo}</span>
+                    <span class="peca__descricao">{eixo.data.descricao}</span>
                   </span>
-                  <span class="peca__titulo">{e.data.titulo}</span>
-                  <span class="peca__descricao">{e.data.descricao}</span>
-                  <span class="peca__seta">Conhecer →</span>
                 </a>
               ) : (
                 <a class="peca__link" href="/mentorias/">
-                  <span class="peca__titulo">A peça que falta é você</span>
-                  <span class="peca__descricao">Escolha uma mentoria e complete o seu quebra-cabeça.</span>
-                  <span class="peca__seta">Ver as mentorias →</span>
+                  <span class="peca__texto">
+                    <span class="peca__titulo">A peça que falta é você</span>
+                    <span class="peca__descricao">Escolha uma mentoria e complete o seu quebra-cabeça.</span>
+                    <span class="peca__seta">Ver as mentorias →</span>
+                  </span>
                 </a>
               )}
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
+              {formas.map((f) => (
+                <svg
+                  class="peca__contorno"
+                  data-arranjo={f.id}
+                  viewBox={`0 0 ${f.caixa.largura} ${f.caixa.altura}`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path d={f.d} />
+                </svg>
+              ))}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
   </div>
 </Base>
-
-<script>
-  // Luz que segue o mouse, recortada no formato da peça: posição relativa à camada de luz visível.
-  const grade = document.querySelector<HTMLElement>('[data-quebra-cabeca]');
-  if (grade && matchMedia('(hover: hover)').matches) {
-    grade.addEventListener(
-      'pointermove',
-      (e) => {
-        const peca = e.target instanceof Element ? e.target.closest<HTMLElement>('.peca') : null;
-        if (!peca) return;
-        for (const luz of peca.querySelectorAll<HTMLElement>('.peca__luz')) {
-          const r = luz.getBoundingClientRect();
-          if (r.width === 0) continue;
-          luz.style.setProperty('--lx', `${e.clientX - r.left}px`);
-          luz.style.setProperty('--ly', `${e.clientY - r.top}px`);
-        }
-      },
-      { passive: true },
-    );
-  }
-</script>
 
 <style>
   .eixos-pagina {
     display: grid;
     gap: var(--espaco-xl);
-    padding-block: var(--espaco-xl) var(--espaco-2xl);
+    padding-block: var(--espaco-xl) var(--espaco-3xl);
   }
 
-  /* O anel de fantasmas passa da largura da tela: corta só na horizontal. */
-  :global(main:has(.quebra-cabeca)) {
-    overflow-x: clip;
-  }
-
-  /* O título fica por cima do anel de fantasmas. */
-  .eixos-pagina > :global(.cabecalho-pagina) {
-    position: relative;
-    z-index: 4;
-  }
-
-  /* ---- Área do quebra-cabeça (80% da largura a partir do tablet) ---- */
-  .quebra-cabeca__area {
-    position: relative;
-    margin-block: var(--espaco-2xl);
-  }
-
-  @media (width >= 40rem) {
-    .quebra-cabeca__area {
-      width: 80%;
-      margin-inline: auto;
-    }
-  }
-
-  /* Anel de peças fantasmas: uma casa a mais de cada lado, sumindo num degradê para fora. */
-  .quebra-cabeca__anel {
-    position: absolute;
-    top: calc(-100% / var(--linhas));
-    left: calc(-100% / var(--colunas));
-    width: calc(100% * (var(--colunas) + 2) / var(--colunas));
-    max-width: none;
-    height: calc(100% * (var(--linhas) + 2) / var(--linhas));
-    pointer-events: none;
-    mask:
-      linear-gradient(to right, transparent, #000 var(--anel-x), #000 calc(100% - var(--anel-x)), transparent),
-      linear-gradient(
-        to bottom,
-        transparent calc(var(--anel-y) * 0.35),
-        #000 var(--anel-y),
-        #000 calc(100% - var(--anel-y)),
-        transparent calc(100% - var(--anel-y) * 0.35)
-      );
-    mask-composite: intersect;
-  }
-
-  .quebra-cabeca__anel path {
-    fill: var(--card-padrao-fundo);
-    fill-opacity: 0.45;
-    stroke: var(--icone-cor);
-    stroke-width: 2;
-    stroke-opacity: 0.55;
-    vector-effect: non-scaling-stroke;
-  }
-
-  /* ---- Grade: 3 colunas no computador, 2 no tablet, 1 no celular ----
-   * minmax(0, 1fr): sem isso, a proporção das peças altas alargaria as colunas além da tela. */
-  .quebra-cabeca {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  @media (width >= 40rem) {
-    .quebra-cabeca {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (width >= 64rem) {
-    .quebra-cabeca {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  /* Proporção fixa (min-height: 0): se uma peça crescesse com o texto, as abas dela deixariam de
-   * coincidir com os furos das vizinhas. Container para o texto acompanhar o tamanho da peça. */
-  .peca {
-    position: relative;
-    display: grid;
-    max-width: none;
-    aspect-ratio: var(--proporcao);
-    min-height: 0;
-    container-type: inline-size;
-  }
-
-  /* SVG e luz passam da célula pela margem das abas (as abas entram nas vizinhas). */
-  .peca__forma,
-  .peca__luz {
-    position: absolute;
-    top: calc(-1 * var(--recuo-y));
-    left: calc(-1 * var(--recuo-x));
-    width: calc(100% + 2 * var(--recuo-x));
-    max-width: none;
-    height: calc(100% + 2 * var(--recuo-y));
-    pointer-events: none;
-  }
-
-  .peca__forma {
-    overflow: visible;
-  }
-
-  /* Só a versão da largura atual aparece (forma, luz e anel). */
-  .peca__forma:not([data-colunas='1']),
-  .peca__luz:not([data-colunas='1']),
-  .quebra-cabeca__anel:not([data-colunas='1']) {
-    display: none;
-  }
-
-  @media (width >= 40rem) {
-    .peca__forma[data-colunas='1'],
-    .peca__luz[data-colunas='1'],
-    .quebra-cabeca__anel[data-colunas='1'] {
-      display: none;
-    }
-
-    .peca__forma[data-colunas='2'],
-    .peca__luz[data-colunas='2'],
-    .quebra-cabeca__anel[data-colunas='2'] {
-      display: block;
-    }
-  }
-
-  @media (width >= 64rem) {
-    .peca__forma[data-colunas='2'],
-    .peca__luz[data-colunas='2'],
-    .quebra-cabeca__anel[data-colunas='2'] {
-      display: none;
-    }
-
-    .peca__forma[data-colunas='3'],
-    .peca__luz[data-colunas='3'],
-    .quebra-cabeca__anel[data-colunas='3'] {
-      display: block;
-    }
-  }
-
-  /* Fundo e contorno ameixa no próprio traçado; vizinhas dividem o traçado (uma linha só). */
-  .peca__fundo {
-    fill: var(--card-padrao-fundo);
-  }
-
-  /* Tema claro: relevo (efeito 3D) no fundo de cada peça. No escuro, as peças ficam planas. */
-  .quebra-cabeca__defs {
+  .formas {
     position: absolute;
     width: 0;
     height: 0;
   }
 
-  :root[data-tema='claro'] .peca__fundo {
-    filter: url(#relevo-claro);
+  /* A peça "você", inclinada, pode passar um pouco da margem em telas estreitas. */
+  :global(main:has(.quebra-cabeca)) {
+    overflow-x: clip;
   }
 
-  .peca__contorno {
-    fill: none;
-    stroke: var(--icone-cor);
-    stroke-width: 2;
-    stroke-linejoin: round;
-    vector-effect: non-scaling-stroke;
+  /* ---- Área: proporção e posições do arranjo da largura atual ---- */
+  .quebra-cabeca {
+    position: relative;
+    aspect-ratio: var(--p-proporcao);
+    margin-block-end: var(--espaco-l);
   }
 
-  /* ---- Luz de duas cores (a mesma dos cards), recortada no formato da peça ---- */
-  .peca__luz {
-    --lx: 50%;
-    --ly: 30%;
+  .peca {
+    --_x: var(--p-x);
+    --_y: var(--p-y);
+    --_l: var(--p-l);
+    --_a: var(--p-a);
+    --_fx: var(--p-fx);
+    --_fy: var(--p-fy);
+    --_forma: var(--p-forma);
 
-    background:
-      radial-gradient(220px circle at var(--lx) var(--ly), var(--brilho-1), transparent 70%),
-      radial-gradient(320px circle at calc(var(--lx) + 80px) calc(var(--ly) + 60px), var(--brilho-2), transparent 70%);
-    mask: var(--mascara) 0 0 / 100% 100% no-repeat;
-    opacity: 0;
-    transition: opacity var(--duracao-lenta) var(--curva);
+    position: absolute;
+    top: var(--_y);
+    left: var(--_x);
+    width: var(--_l);
+    max-width: none;
+    height: var(--_a);
+    /* A caixa inclui a folga das abas, que fica sobre as vizinhas: só a forma recebe o mouse. */
+    pointer-events: none;
   }
 
-  @media (hover: hover) {
-    .peca:hover .peca__luz {
-      opacity: 1;
-    }
-  }
-
-  /* Peça com o mouse ou o foco por cima das vizinhas (o contorno dela não fica coberto). */
-  .peca:hover,
-  .peca:has(.peca__link:focus-visible) {
-    z-index: 2;
-  }
-
-  /* Tema claro: peças dos eixos sem o contorno ameixa (o relevo marca as bordas). A peça "você" e
-   * as fantasmas continuam com o traço; o foco do teclado ainda mostra o contorno (regra abaixo). */
-  :root[data-tema='claro'] .peca:not(.peca--voce, :has(.peca__link:focus-visible)) .peca__contorno {
-    stroke: transparent;
-  }
-
-  .peca:has(.peca__link:focus-visible) .peca__contorno {
-    stroke: var(--cor-foco);
-    stroke-width: 3;
-  }
-
-  /* Tema claro: sem a luz; a peça "salta" como os cards (sobe 6px e ganha sombra no formato
-   * da peça), com o mouse ou com o foco do teclado. A peça "você" mantém o próprio movimento. */
-  :root[data-tema='claro'] .peca__luz {
+  .peca__contorno:not([data-arranjo='p']) {
     display: none;
   }
 
-  .peca:not(.peca--voce) .peca__corpo {
-    transition: translate var(--duracao-lenta) var(--curva);
-  }
-
-  .peca:not(.peca--voce) .peca__forma {
-    transition: filter var(--duracao-lenta) var(--curva);
-  }
-
-  :root[data-tema='claro'] .peca:not(.peca--voce):has(.peca__link:focus-visible) .peca__corpo {
-    translate: 0 -6px;
-  }
-
-  :root[data-tema='claro'] .peca:not(.peca--voce):has(.peca__link:focus-visible) .peca__forma {
-    filter: drop-shadow(0 16px 18px rgb(43 43 61 / 0.24)) drop-shadow(0 6px 6px rgb(43 43 61 / 0.12));
-  }
-
-  @media (hover: hover) {
-    :root[data-tema='claro'] .peca:not(.peca--voce):hover .peca__corpo {
-      translate: 0 -6px;
+  @media (width >= 40rem) {
+    .quebra-cabeca {
+      aspect-ratio: var(--m-proporcao);
     }
 
-    :root[data-tema='claro'] .peca:not(.peca--voce):hover .peca__forma {
-      filter: drop-shadow(0 16px 18px rgb(43 43 61 / 0.24)) drop-shadow(0 6px 6px rgb(43 43 61 / 0.12));
+    .peca {
+      --_x: var(--m-x);
+      --_y: var(--m-y);
+      --_l: var(--m-l);
+      --_a: var(--m-a);
+      --_fx: var(--m-fx);
+      --_fy: var(--m-fy);
+      --_forma: var(--m-forma);
+    }
+
+    .peca__contorno[data-arranjo='p'] {
+      display: none;
+    }
+
+    .peca__contorno[data-arranjo='m'] {
+      display: block;
     }
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    :root[data-tema='claro'] .peca:not(.peca--voce):is(:hover, :has(.peca__link:focus-visible)) .peca__corpo {
-      translate: none;
+  @media (width >= 64rem) {
+    .quebra-cabeca {
+      aspect-ratio: var(--g-proporcao);
+    }
+
+    .peca {
+      --_x: var(--g-x);
+      --_y: var(--g-y);
+      --_l: var(--g-l);
+      --_a: var(--g-a);
+      --_fx: var(--g-fx);
+      --_fy: var(--g-fy);
+      --_forma: var(--g-forma);
+    }
+
+    .peca__contorno[data-arranjo='m'] {
+      display: none;
+    }
+
+    .peca__contorno[data-arranjo='g'] {
+      display: block;
     }
   }
 
-  /* Corpo da peça: ocupa a célula; é ele que se move na peça "você". */
+  /* ---- Peça ---- */
   .peca__corpo {
-    position: relative;
-    display: grid;
-  }
-
-  /* ---- Peça "você": solta, longe da vaga, girada e tracejada; com o mouse, encaixa ----
-   * Quem se move é o corpo; a vaga (o li) fica parada e continua recebendo o mouse, para a peça
-   * não "fugir" do cursor no meio do encaixe. */
-  .peca--voce {
-    z-index: 3;
-  }
-
-  .peca--voce .peca__corpo {
-    translate: 22% 26%;
-    rotate: 9deg;
+    position: absolute;
+    inset: 0;
     transition:
-      translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
-      rotate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+      translate var(--duracao-lenta) var(--curva),
+      filter var(--duracao-lenta) var(--curva);
   }
 
-  .peca--voce .peca__forma {
-    filter: drop-shadow(0 18px 28px rgb(0 0 0 / 0.35));
-    transition: filter 0.5s var(--curva);
-  }
-
-  .peca--voce .peca__contorno {
-    stroke-dasharray: 8 6;
-    stroke-width: 2.5;
-  }
-
-  .peca--voce:hover .peca__corpo,
-  .peca--voce:has(.peca__link:focus-visible) .peca__corpo {
-    translate: 0 0;
-    rotate: 0deg;
-  }
-
-  /* Encaixada: sem sombra e com o contorno contínuo, como as outras. */
-  .peca--voce:hover .peca__forma,
-  .peca--voce:has(.peca__link:focus-visible) .peca__forma {
-    filter: none;
-  }
-
-  .peca--voce:hover .peca__contorno {
-    stroke-dasharray: none;
-    stroke-width: 2;
-  }
-
-  /* Celular: só para baixo (a coluna ocupa a largura toda). */
-  @media (width < 40rem) {
-    .peca--voce .peca__corpo {
-      translate: 0 20%;
-      rotate: 3deg;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .peca--voce .peca__corpo {
-      transition: none;
-    }
-  }
-
-  /* ---- Conteúdo: longe das abas e dos furos; tamanhos acompanham a peça (cqi) ---- */
   .peca__link {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    align-content: center;
-    gap: 0.6cqi;
-    padding: calc(var(--folga-aba) * 0.7) var(--folga-aba);
-    color: var(--cor-texto);
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    clip-path: var(--_forma);
+    background: var(--peca-veu);
+    color: var(--peca-texto);
     text-decoration: none;
+    pointer-events: auto;
   }
 
   .peca__link:focus-visible {
     outline: none;
   }
 
-  /* Ícone e "Eixo N" na mesma linha. */
-  .peca__topo {
-    display: flex;
-    align-items: center;
-    gap: 2.5cqi;
-    margin-block-end: 1cqi;
+  /* Nenhuma aba sai por cima: a foto começa no topo da peça, sem perder a parte de cima. */
+  .peca__foto {
+    position: absolute;
+    inset: var(--_fy) 0 0;
+    width: 100%;
+    height: calc(100% - var(--_fy));
+    object-fit: cover;
+    transition: scale 0.5s var(--curva);
   }
 
-  .peca__icone {
-    display: inline-grid;
-    place-items: center;
-    width: clamp(1.9rem, 10cqi, 2.5rem);
-    height: clamp(1.9rem, 10cqi, 2.5rem);
-    border-radius: var(--raio-m);
-    background: var(--icone-fundo);
-    box-shadow: inset 0 0 0 1px var(--icone-borda);
-    color: var(--icone-cor);
-  }
-
-  .peca__icone svg {
-    width: 55%;
-    height: 55%;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  /* Texto na base, sobre um véu que sobe com a altura dele (contraste com qualquer foto). */
+  .peca__texto {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    gap: var(--espaco-3xs);
+    /* --_fx também na base: porcentagem de padding é sempre relativa à largura. */
+    padding: 3.5rem calc(var(--_fx) + var(--espaco-m)) calc(var(--_fx) + var(--espaco-s))
+      calc(var(--_fx) + var(--espaco-m));
+    background: linear-gradient(
+      to bottom,
+      transparent,
+      color-mix(in srgb, var(--peca-veu) 90%, transparent) 3.5rem,
+      var(--peca-veu)
+    );
   }
 
   .peca__numero {
-    color: var(--icone-cor);
+    color: var(--peca-rotulo);
     font-family: var(--fonte-mono);
-    font-size: clamp(0.85rem, 4.4cqi, 1.05rem);
+    font-size: var(--passo--1);
     font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
   }
 
   .peca__titulo {
-    font-size: clamp(1rem, 5.6cqi, 1.3rem);
+    font-size: var(--passo-1);
     font-weight: var(--peso-titulo);
-    line-height: 1.2;
+    line-height: 1.15;
   }
 
   .peca__descricao {
-    color: var(--cor-texto-suave);
-    font-size: clamp(0.8rem, 4cqi, 0.95rem);
-    line-height: 1.45;
+    font-size: var(--passo--1);
+    line-height: 1.4;
   }
 
-  .peca__seta {
-    margin-block-start: 1.5cqi;
-    color: var(--cor-link);
-    font-size: clamp(0.8rem, 4cqi, 0.95rem);
-    font-weight: var(--peso-negrito);
+  /* Corte entre as peças: contorno na cor da página. Com o foco do teclado, na cor do foco. */
+  .peca__contorno {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
   }
 
-  .peca__link:hover .peca__seta {
-    text-decoration: underline;
-    text-underline-offset: 0.18em;
+  .peca__contorno path {
+    fill: none;
+    stroke: var(--cor-fundo);
+    stroke-width: 5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .peca:has(.peca__link:focus-visible) .peca__contorno path {
+    stroke: var(--cor-foco);
+  }
+
+  /* ---- Mouse ou foco: a peça sobe e a foto se aproxima ---- */
+  .peca:hover,
+  .peca:has(.peca__link:focus-visible) {
+    z-index: 2;
+  }
+
+  .peca:not(.peca--voce):is(:hover, :has(.peca__link:focus-visible)) .peca__corpo {
+    translate: 0 -6px;
+    filter: drop-shadow(0 16px 18px rgb(14 12 21 / 0.35));
+  }
+
+  .peca:is(:hover, :has(.peca__link:focus-visible)) .peca__foto {
+    scale: 1.05;
+  }
+
+  /* ---- Peça "você": solta e inclinada; com o mouse ou o foco, encaixa ----
+   * Quem se move é o corpo; a vaga fica parada e também recebe o mouse, para a peça não "fugir"
+   * do cursor no meio do encaixe. */
+  .peca--voce {
+    z-index: 3;
+  }
+
+  .peca__vaga {
+    position: absolute;
+    inset: var(--_fy) var(--_fx);
+    pointer-events: auto;
+  }
+
+  .peca--voce .peca__corpo {
+    translate: 0 12%;
+    rotate: 2.5deg;
+    filter: drop-shadow(0 18px 22px rgb(14 12 21 / 0.3));
+    transition:
+      translate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
+      rotate 0.5s cubic-bezier(0.3, 1.3, 0.5, 1),
+      filter 0.5s var(--curva);
+  }
+
+  .peca--voce .peca__link {
+    background: var(--peca-voce-fundo);
+    color: var(--peca-voce-texto);
+  }
+
+  .peca--voce :is(.peca__link, .peca__titulo, .peca__seta) {
+    transition:
+      background-color 0.4s var(--curva),
+      color 0.4s var(--curva);
+  }
+
+  .peca--voce .peca__texto {
+    inset: 0;
+    align-content: center;
+    gap: var(--espaco-2xs);
+    padding: calc(var(--_fx) + var(--espaco-l)) calc(var(--_fx) + var(--espaco-m)) var(--_fx);
+    background: none;
   }
 
   .peca--voce .peca__titulo {
-    font-size: clamp(1.2rem, 7cqi, 1.6rem);
+    color: var(--peca-voce-titulo);
+    font-size: var(--passo-2);
+    text-wrap: balance;
+  }
+
+  .peca--voce .peca__descricao {
+    font-size: var(--passo-0);
+  }
+
+  .peca__seta {
+    color: var(--peca-voce-link);
+    font-weight: var(--peso-negrito);
+  }
+
+  @media (width >= 40rem) {
+    .peca--voce .peca__corpo {
+      translate: 1% 9%;
+      rotate: 3deg;
+    }
+
+    /* Furo da esquerda: o texto começa depois dele. */
+    .peca--voce .peca__texto {
+      padding-inline-start: calc(var(--_fx) * 2.3);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .peca--voce .peca__corpo {
+      translate: 5% 9%;
+      rotate: 4deg;
+    }
+
+    .peca--voce .peca__titulo {
+      font-size: var(--passo-4);
+    }
+  }
+
+  .peca--voce:is(:hover, :has(.peca__link:focus-visible)) .peca__corpo {
+    translate: 0 0;
+    rotate: 0deg;
+    filter: none;
+  }
+
+  /* Encaixada: roxa, com os textos claros. */
+  .peca--voce:is(:hover, :has(.peca__link:focus-visible)) .peca__link {
+    background: var(--peca-voce-encaixada);
+    color: var(--peca-texto);
+  }
+
+  .peca--voce:is(:hover, :has(.peca__link:focus-visible)) .peca__titulo {
+    color: var(--peca-texto);
+  }
+
+  .peca--voce:is(:hover, :has(.peca__link:focus-visible)) .peca__seta {
+    color: var(--peca-rotulo);
+  }
+
+  /* Sem contorno enquanto está solta: o corte só faz sentido encaixada. */
+  .peca--voce:not(:hover, :has(.peca__link:focus-visible)) .peca__contorno {
+    visibility: hidden;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .peca__corpo,
+    .peca--voce .peca__corpo,
+    .peca--voce :is(.peca__link, .peca__titulo, .peca__seta),
+    .peca__foto {
+      transition: none;
+    }
+
+    .peca:not(.peca--voce):is(:hover, :has(.peca__link:focus-visible)) .peca__corpo {
+      translate: none;
+    }
+
+    .peca:is(:hover, :has(.peca__link:focus-visible)) .peca__foto {
+      scale: none;
+    }
   }
 </style>

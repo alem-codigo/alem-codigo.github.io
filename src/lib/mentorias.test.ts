@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agruparParaHome, caminhoMentoria, dataDestaque, avaliacaoPublicavel, destaquesDaGaleria, formatarInteiro, formatarNota, listagemMentorias, opcoesParceria, periodoCurto, slugParceiro, destaquesHome, vitrineHome, menuMentorias, formatarData, formatarPeriodo, juntarLista, textoInscricoes } from './mentorias';
+import { agruparParaHome, agruparPorAno, caminhoMentoria, dataDestaque, avaliacaoPublicavel, formatarInteiro, formatarNota, listagemMentorias, opcoesParceria, periodoCurto, slugParceiro, textoInscritos, destaquesHome, vitrineHome, menuMentorias, formatarData, formatarPeriodo, juntarLista, textoInscricoes } from './mentorias';
 import { STATUS_MENTORIA, VARIANTE_CARD, type Cronograma } from './status';
 
 const hoje = '2026-11-05';
@@ -105,6 +105,17 @@ describe('VARIANTE_CARD (Q-08)', () => {
     expect(VARIANTE_CARD['inscricoes-abertas']).toBe('violeta');
     expect(VARIANTE_CARD.encerrada).toBe('grafite');
     expect(VARIANTE_CARD['em-breve']).toBe('padrao');
+  });
+});
+
+describe('textoInscritos', () => {
+  it.each([
+    [{ inscritos: 1200, depoimentos: [] }, '1.200 inscritos'],
+    [{ inscritos: 1, depoimentos: [] }, '1 inscrito'],
+    [{ depoimentos: [] }, null],
+    [undefined, null],
+  ])('%j → %s', (resultado, esperado) => {
+    expect(textoInscritos(resultado)).toBe(esperado);
   });
 });
 
@@ -257,30 +268,20 @@ describe('avaliacaoPublicavel', () => {
   });
 });
 
-describe('destaquesDaGaleria', () => {
-  it('parceria é destaque', () => {
-    const a = { parceiro: { nome: 'Qlik' } };
-    const b = {};
-    expect([...destaquesDaGaleria([a, b])]).toEqual([a]);
+describe('agruparPorAno', () => {
+  it('ano do início, do mais recente para o mais antigo, sem mudar a ordem dentro do ano', () => {
+    const lista = [
+      m('virada', '2026-11-01', '2026-11-10', '2026-12-10', '2027-02-10'),
+      m('b', '2027-01-01', '2027-01-10', '2027-01-20', '2027-02-01'),
+      m('c', '2026-03-01', '2026-03-10', '2026-04-01', '2026-04-20'),
+    ];
+    expect(agruparPorAno(lista).map((a) => [a.ano, a.mentorias.map((x) => x.id)])).toEqual([
+      ['2027', ['b']],
+      ['2026', ['virada', 'c']],
+    ]);
   });
 
-  it('nota alta com respostas suficientes é destaque; com poucas, não', () => {
-    const boa = res({ avaliacao: { media: 4.6, respostas: 20 } });
-    const poucas = res({ avaliacao: { media: 5, respostas: 3 } });
-    const media = res({ avaliacao: { media: 4.4, respostas: 20 } });
-    expect([...destaquesDaGaleria([boa, poucas, media])]).toEqual([boa]);
-  });
-
-  it('mais procuradas: quarto superior de inscritos, a partir de 4 com o número', () => {
-    const lista = [10, 200, 50, 80, 30, 120, 40, 60].map((n) => res({ inscritos: n }));
-    const destaques = [...destaquesDaGaleria(lista)].map((m) => m.resultado.inscritos ?? 0);
-    expect(destaques.sort((a, b) => b - a)).toEqual([200, 120]);
-  });
-
-  it('com menos de 4 números de inscritos, não compara', () => {
-    const lista = [10, 200, 50].map((n) => res({ inscritos: n }));
-    expect(destaquesDaGaleria(lista).size).toBe(0);
-  });
+  it('lista vazia', () => expect(agruparPorAno([])).toEqual([]));
 });
 
 describe('formatação de números', () => {

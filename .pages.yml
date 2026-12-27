@@ -333,6 +333,33 @@ content:
         description: 'Até 500 caracteres: quem é e em que pode ajudar o aluno. O currículo completo fica no LinkedIn.'
         options:
           maxlength: 500
+      - name: temas
+        label: Temas de interesse
+        type: string
+        list: true
+        description: 'Opcional. Um por item, curto (ex.: UX Research, Acessibilidade Digital). Aparece nos detalhes do mentor.'
+      - name: projetos
+        label: Projetos
+        type: object
+        list: true
+        description: 'Opcional. Projetos de pesquisa, extensão, código aberto ou profissionais. Aparece nos detalhes do mentor.'
+        fields:
+          - name: nome
+            label: Nome do projeto
+            type: string
+            required: true
+          - name: url
+            label: Link
+            type: string
+            description: 'Opcional. Link completo, começando com https://'
+            pattern:
+              regex: '^(https://\S+)?$'
+              message: Cole o link completo, começando com https://
+      - name: hobbies
+        label: Hobbies
+        type: string
+        list: true
+        description: 'Opcional. Um por item.'
       - name: linkedin
         label: LinkedIn
         type: string

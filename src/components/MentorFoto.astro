@@ -1,0 +1,58 @@
+---
+/**
+ * Foto do mentor (redonda por padrão). Sem foto, um ícone de pessoa em ameixa no mesmo formato.
+ * O tamanho e o arredondamento vêm de quem usa: `--foto-lado` e `--foto-raio`.
+ */
+import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+
+interface Props {
+  foto: CollectionEntry<'mentores'>['data']['foto'];
+  /** Lado da imagem gerada no build, em px (o dobro do tamanho exibido, para telas densas). */
+  lado?: number;
+}
+
+const { foto, lado = 240 } = Astro.props;
+---
+
+{
+  foto ? (
+    <Image class="mentor-foto" src={foto} alt="" width={lado} height={lado} />
+  ) : (
+    <span class="mentor-foto mentor-foto--padrao" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" />
+      </svg>
+    </span>
+  )
+}
+
+<style>
+  .mentor-foto {
+    flex: none;
+    width: var(--foto-lado, 5rem);
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: var(--foto-raio, 50%);
+    object-fit: cover;
+  }
+
+  /* Sem foto: ícone de pessoa (Lucide, ISC). */
+  .mentor-foto--padrao {
+    display: grid;
+    place-items: center;
+    background: var(--icone-fundo);
+    box-shadow: inset 0 0 0 1px var(--icone-borda);
+    color: var(--icone-cor);
+  }
+
+  .mentor-foto--padrao svg {
+    width: 50%;
+    height: 50%;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>
