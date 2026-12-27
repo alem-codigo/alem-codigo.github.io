@@ -6,7 +6,7 @@
  */
 import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
-import { caminhoEixo } from '../lib/eixos';
+import { caminhoEixo, ICONES_EIXO } from '../lib/eixos';
 
 const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.data.ordem);
 ---
@@ -39,7 +39,12 @@ const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.dat
                 <span class="capa-padrao" />
               )}
             </div>
-            <span class="eixo__numero mono">Eixo {e.data.numero}</span>
+            <span class="eixo__numero mono">
+              <svg aria-hidden="true" viewBox="0 0 24 24">
+                <path d={ICONES_EIXO[e.data.icone].d} />
+              </svg>
+              Eixo {e.data.numero}
+            </span>
             <h3>
               <a class="eixo__link" href={caminhoEixo(e.id)}>
                 {e.data.titulo}
@@ -134,9 +139,23 @@ const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.dat
   }
 
   .eixo__numero {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45em;
     color: var(--peca-rotulo);
     font-size: var(--passo--1);
     font-weight: 700;
+  }
+
+  .eixo__numero svg {
+    flex: none;
+    width: 1.35em;
+    height: 1.35em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   .eixo h3 {

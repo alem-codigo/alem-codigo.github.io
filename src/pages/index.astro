@@ -57,40 +57,54 @@ const linkInscricoes = destaques.some((d) => d.status === 'inscricoes-abertas') 
   <SecaoEixos />
   <ComoFunciona />
 
-  {
-    /* Exigido pelo Google para o app OAuth (8.1): a página inicial explica o acesso à turma e o uso dos dados. */
-    PORTAL_CLASSROOM && (
-      <section class="secao container" aria-labelledby="turma-titulo">
-        <div class="card turma-aviso">
-          <span class="icone" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path
-                d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-          </span>
-          <div class="turma-aviso__texto">
-            <h2 id="turma-titulo">Já está numa turma?</h2>
-            <p class="texto-suave">
-              Na página da sua mentoria, clique em <strong>Acessar a turma</strong> e entre com a sua conta Google para
-              ver aulas, lives, materiais e prazos, lidos direto do Google Classroom, só para leitura. Nada fica guardado
-              no site.
-            </p>
-            <p><a class="link-seta" href="/privacidade/#acesso-turma">Como usamos seus dados</a></p>
+  <div class="secao container fechamento">
+    {
+      /* Exigido pelo Google para o app OAuth (8.1): a página inicial explica o acesso à turma e o uso dos dados. */
+      PORTAL_CLASSROOM && (
+        <section class="card fechamento__bloco" aria-labelledby="privacidade-titulo">
+          <div class="fechamento__topo">
+            <span class="icone" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1ZM9 12l2 2 4-4"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <h2 id="privacidade-titulo">Privacidade dos seus dados</h2>
           </div>
-        </div>
-      </section>
-    )
-  }
+          <p class="texto-suave">
+            Quem está numa turma pode entrar com a conta Google para ver aulas, lives, materiais e prazos. O site só lê
+            essas informações, direto do Google Classroom, e não guarda nada.
+          </p>
+          <p>
+            <a class="link-seta" href="/privacidade/">
+              Acesse a nossa política de privacidade
+            </a>
+          </p>
+        </section>
+      )
+    }
 
-  <section class="secao container" aria-labelledby="chamada-titulo">
-    <div class="card card--brilho chamada" data-variante="violeta">
-      <h2 id="chamada-titulo">Pronto para ir além do código?</h2>
+    <section class="card card--brilho fechamento__bloco" data-variante="violeta" aria-labelledby="chamada-titulo">
+      <div class="fechamento__topo">
+        <span class="icone" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M2 21.5 11 9.5l3.5 4.700L16 12.5l6 9ZM11 9.5V2l5.5 2.3L11 6.600"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"></path>
+          </svg>
+        </span>
+        <h2 id="chamada-titulo">Pronto para ir além do código?</h2>
+      </div>
       <p class="texto-suave">Veja as turmas abertas, confira a elegibilidade e garanta sua vaga.</p>
       <div class="grupo">
         {
@@ -106,8 +120,9 @@ const linkInscricoes = destaques.some((d) => d.status === 'inscricoes-abertas') 
         }
         <a class="botao botao--contorno" href="/como-participar/">Como participar</a>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
+
   <CenaMontanha />
 </Base>
 
@@ -125,30 +140,40 @@ const linkInscricoes = destaques.some((d) => d.status === 'inscricoes-abertas') 
     display: grid;
   }
 
-  .turma-aviso {
+  /* Privacidade e chamada final lado a lado, com a mesma altura; um embaixo do outro no celular. */
+  .fechamento {
     display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: start;
-    gap: var(--espaco-s) var(--espaco-m);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+    gap: var(--espaco-m);
+  }
+
+  .fechamento__bloco {
+    align-items: flex-start;
+    gap: var(--espaco-s);
     padding: var(--espaco-l);
   }
 
-  .turma-aviso__texto {
-    display: grid;
-    gap: var(--espaco-2xs);
-  }
-
-  .turma-aviso h2 {
+  .fechamento__bloco h2 {
     font-size: var(--passo-2);
   }
 
-  .chamada {
-    align-items: flex-start;
-    gap: var(--espaco-s);
-    padding: var(--espaco-xl) var(--espaco-l);
+  /* No celular, o link quebra em duas linhas: a seta acompanha a última palavra. */
+  .fechamento__bloco .link-seta {
+    display: inline;
   }
 
-  .chamada .botao {
+  .fechamento__bloco .link-seta::after {
+    display: inline-block;
+    margin-inline-start: 0.35em;
+  }
+
+  .fechamento__topo {
+    display: flex;
+    align-items: center;
+    gap: var(--espaco-xs);
+  }
+
+  .fechamento__bloco .botao {
     align-self: auto;
   }
 </style>
