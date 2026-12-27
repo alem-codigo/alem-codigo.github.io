@@ -20,6 +20,8 @@
 </button>
 
 <script>
+  import { EVENTO_ACESSIBILIDADE } from '../lib/acessibilidade';
+
   type Tema = 'escuro' | 'claro';
 
   const COR_BARRA: Record<Tema, string> = { escuro: '#0e0c15', claro: '#e9eaf0' };
@@ -49,7 +51,9 @@
     }
   }
 
-  function aplicar(tema: Tema): void {
+  function aplicar(escolha: Tema): void {
+    // Alto contraste (painel de acessibilidade) usa sempre o tema escuro; o botão some enquanto isso.
+    const tema: Tema = raiz.matches("[data-a11y~='contraste']") ? 'escuro' : escolha;
     raiz.dataset.tema = tema;
     for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
       meta.setAttribute('content', COR_BARRA[tema]);
@@ -74,6 +78,8 @@
     if (lerSalvo() === null) aplicar(temaDoSistema());
   });
 
+  addEventListener(EVENTO_ACESSIBILIDADE, () => aplicar(lerSalvo() ?? temaDoSistema()));
+
   // Outra aba mudou a preferência: sincroniza.
   addEventListener('storage', (e) => {
     if (e.key === CHAVE || e.key === null) aplicar(lerSalvo() ?? temaDoSistema());
@@ -97,6 +103,10 @@
 
   :global(.js) .tema {
     display: inline-grid;
+  }
+
+  :global(:root[data-a11y~='contraste']) .tema {
+    display: none;
   }
 
   .tema:hover {

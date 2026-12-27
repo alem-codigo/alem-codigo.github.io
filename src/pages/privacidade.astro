@@ -19,7 +19,7 @@ const idealizadores = new Intl.ListFormat('pt-BR', { type: 'conjunction' }).form
     .sort((a, b) => a.localeCompare(b, 'pt-BR')),
 );
 
-const ATUALIZADA_EM = '2 de novembro de 2026';
+const ATUALIZADA_EM = '27 de dezembro de 2026';
 const SECOES = [
   ['resumo', 'Em resumo'],
   ['responsaveis', 'Quem é responsável'],
@@ -168,6 +168,7 @@ const SECOES = [
           <h2 id="navegador-titulo">O que fica no seu navegador</h2>
           <ul class="lista">
             <li>a sua escolha de tema (claro ou escuro);</li>
+            <li>os ajustes que você ligar no painel de acessibilidade (tamanho do texto, contraste e outros);</li>
             <li>qual foto da página inicial você viu por último, para mostrar outra na próxima visita;</li>
             <li>a autorização temporária do Google, se você acessou uma turma (apagada ao fechar a aba ou sair).</li>
           </ul>
@@ -184,6 +185,11 @@ const SECOES = [
             <li>
               <strong>Google</strong>: o login só é carregado quando você vai usar o botão "Acessar a turma"; os formulários
               e o Classroom seguem a política do Google.
+            </li>
+            <li>
+              <strong>VLibras</strong> (Governo Federal): o tradutor para Libras só é carregado quando você clica em
+              "Libras" no painel de acessibilidade. O texto que você pedir para traduzir é enviado ao serviço, conforme a
+              política dele.
             </li>
             <li>
               <strong>YouTube</strong>: os vídeos das aulas só carregam o player quando você clica neles, pelo endereço

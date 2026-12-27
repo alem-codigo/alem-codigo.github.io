@@ -10,3 +10,5 @@
 @import './layout.css';
 @import './components.css';
 @import './utilities.css';
+/* Fora das camadas, de propósito (ver o arquivo). */
+@import './acessibilidade.css';

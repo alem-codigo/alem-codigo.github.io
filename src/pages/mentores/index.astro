@@ -35,7 +35,7 @@ const SECOES = [
   {
     id: 'idealizadores',
     titulo: 'Mentores e Idealizadores do projeto',
-    texto: 'A equipe que mantém o programa, planeja as mentorias e acompanha as turmas.',
+    texto: 'Professores que, além de mentores, são os responsáveis por manter o programa, planejar as mentorias e gerenciar as turmas.',
     porLinha: 3,
     lista: ordenados.filter((m) => m.mentor.data.tipo === 'fixo'),
   },
@@ -55,9 +55,7 @@ const SECOES = [
 >
   <div class="container mentores-pagina" id="mentores">
     <CabecalhoPagina
-      rotulo="Mentores"
-      titulo="Quem conduz as mentorias"
-      subtitulo="Professores e profissionais que acompanham cada turma, do primeiro encontro ao projeto final."
+      titulo="Conheça nossos mentores"
     />
 
     {

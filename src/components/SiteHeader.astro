@@ -3,6 +3,7 @@ import { getCollection } from 'astro:content';
 import { hojeEmSaoPaulo } from '../lib/datas';
 import { menuMentorias } from '../lib/mentorias';
 import { destinoInscricoes, itemAtivo, NAVEGACAO_PRINCIPAL } from '../lib/navegacao';
+import AcessibilidadeBotao from './AcessibilidadeBotao.astro';
 import Logo from './Logo.astro';
 import LogoAnimado from './LogoAnimado.astro';
 import MenuMentorias from './MenuMentorias.astro';
@@ -83,6 +84,7 @@ const temMenuMentorias = menuMentorias(mentorias, hojeEmSaoPaulo()).destaque !==
       </div>
     </nav>
 
+    <AcessibilidadeBotao />
     <TemaAlternar />
   </div>
 </header>
@@ -163,6 +165,15 @@ const temMenuMentorias = menuMentorias(mentorias, hojeEmSaoPaulo()).destaque !==
     border-radius: var(--raio-m);
     background: transparent;
     font-weight: var(--peso-negrito);
+  }
+
+  /* Celulares muito estreitos: só o ícone (o nome continua para leitores de tela). */
+  @media (width < 22rem) {
+    .navegacao__abrir {
+      gap: 0;
+      padding: 0;
+      font-size: 0;
+    }
   }
 
   .navegacao__painel {

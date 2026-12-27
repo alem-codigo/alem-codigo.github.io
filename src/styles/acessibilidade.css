@@ -1,0 +1,175 @@
+/*
+ * Recursos do painel de acessibilidade (Acessibilidade.astro), ligados por
+ * <html data-a11y="contraste links legivel parado guia cursor">.
+ *
+ * Fora das camadas e com `:root` na frente, para vencer também os estilos dos componentes.
+ */
+
+/* ---- Texto maior no celular ----
+ * Palavras longas, botões e etiquetas quebram linha em vez de alargar a página. */
+@media (width < 48rem) {
+  :root[data-texto] :is(main, .rodape) * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+  }
+
+  :root[data-texto] main :is(.botao, .selo, .pilula, .trilha, .link-seta) {
+    white-space: normal;
+  }
+
+  :root[data-texto] main :is(.numeros, img) {
+    max-width: calc(100vw - 2 * var(--margem-lateral));
+  }
+
+  :root[data-texto] main .logo-parceiro {
+    max-width: 100%;
+    height: auto;
+  }
+
+  :root[data-texto] main :is(.grupo, .compartilhar__lista) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+}
+
+/* Cabeçalho com texto maior: no celular, os três botões ficam só com o ícone (o nome continua para
+ * leitores de tela) e não crescem; no desktop estreito, os itens do menu ficam mais juntos. */
+@media (width < 60rem) {
+  :root[data-texto] .cabecalho :is(.navegacao__abrir, .a11y-botao, .tema) {
+    width: 46px;
+    min-width: 46px;
+    height: 46px;
+    min-height: 46px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+}
+
+@media (60rem <= width < 90rem) {
+  :root[data-texto] .cabecalho .navegacao__lista {
+    gap: 0;
+  }
+
+  :root[data-texto] .cabecalho .navegacao__link,
+  :root[data-texto] .cabecalho .botao {
+    padding-inline: 0.4rem;
+    font-size: min(1.125rem, 1.75vw);
+  }
+}
+
+/* ---- Alto contraste ----
+ * Só troca os tokens (o tema fica escuro por <html data-tema>). Pares em AAA (7:1), verificados
+ * em src/lib/acessibilidade.test.ts. */
+:root[data-a11y~='contraste'] {
+  --cor-fundo: #000000;
+  --cor-faixa: #000000;
+  --cor-texto: #ffffff;
+  --cor-texto-suave: #f0f0f0;
+  --cor-borda: #9a9aa6;
+  --cor-link: #ffe566;
+  --cor-foco: #ffe566;
+  --cor-destaque: #ffe566;
+  --botao-fundo: #ffe566;
+  --botao-fundo-2: #ffffff;
+  --botao-texto: #000000;
+  --icone-fundo: #000000;
+  --icone-borda: #9a9aa6;
+  --icone-cor: #ffe566;
+  --estrela-cor: #ffe566;
+  --mentor-destaque: #ffe566;
+  --mentor-destaque-fundo: #2b2b2b;
+  --mentor-painel-1: #000000;
+  --mentor-painel-2: #000000;
+  --mentor-painel-destaque: #ffe566;
+  --peca-veu: #000000;
+  --peca-rotulo: #ffe566;
+  --selo-fundo: #000000;
+  --selo-texto: #ffffff;
+  --selo-borda: #9a9aa6;
+  --card-padrao-fundo: #000000;
+  --card-padrao-borda: #9a9aa6;
+  --card-padrao-texto: #ffffff;
+  --card-padrao-texto-suave: #f0f0f0;
+  --card-padrao-link: #ffe566;
+  --card-padrao-botao: #ffe566;
+  --card-padrao-rodape: #000000;
+  --card-violeta-fundo: #000000;
+  --card-violeta-borda: #9a9aa6;
+  --card-violeta-texto: #ffffff;
+  --card-violeta-texto-suave: #f0f0f0;
+  --card-violeta-link: #ffe566;
+  --card-violeta-botao: #ffe566;
+  --card-violeta-rodape: #000000;
+  --card-grafite-fundo: #000000;
+  --card-grafite-borda: #9a9aa6;
+  --card-grafite-texto: #ffffff;
+  --card-grafite-texto-suave: #f0f0f0;
+  --card-grafite-link: #ffe566;
+  --card-grafite-botao: #ffe566;
+  --card-grafite-rodape: #000000;
+  --brilho-1: transparent;
+  --brilho-2: transparent;
+}
+
+/* ---- Destacar links ---- */
+:root[data-a11y~='links'] :is(main, .rodape) a:not(.botao) {
+  text-decoration: underline 2px !important;
+  text-underline-offset: 0.2em;
+}
+
+:root[data-a11y~='links'] main :is(p, li, dd, h2, h3) > a:not(.botao, :has(> *)) {
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: 0 0 0 0.15em color-mix(in srgb, currentColor 14%, transparent);
+}
+
+/* ---- Texto mais legível ---- */
+:root[data-a11y~='legivel'] body {
+  letter-spacing: 0.045em;
+  word-spacing: 0.12em;
+}
+
+:root[data-a11y~='legivel'] :is(main, dialog) :is(p, li, dd, summary) {
+  line-height: 1.9;
+}
+
+:root[data-a11y~='legivel'] :is(h1, h2, h3, h4) {
+  line-height: 1.3;
+}
+
+/* ---- Pausar animações: mesmo efeito de `prefers-reduced-motion` (reset.css) ---- */
+:root[data-a11y~='parado'] :is(*, *::before, *::after) {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+
+:root[data-a11y~='parado'] .card--brilho:is(:hover, :has(:focus-visible)) {
+  translate: none !important;
+}
+
+/* ---- Só com mouse: cursor grande e guia de leitura (faixas em Acessibilidade.astro) ---- */
+@media (hover: hover) {
+  :root[data-a11y~='cursor'],
+  :root[data-a11y~='cursor'] * {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M3 2l7.5 19 2.7-7.8L21 10.5z' fill='%23000' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 6 4,
+      auto !important;
+  }
+
+  :root[data-a11y~='cursor'] :is(a, button, summary, select, label, [role='button']),
+  :root[data-a11y~='cursor'] :is(a, button, summary, label) * {
+    cursor:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M3 2l7.5 19 2.7-7.8L21 10.5z' fill='%23693d84' stroke='%23fff' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") 6 4,
+      pointer !important;
+  }
+
+  :root[data-a11y~='guia'] .a11y-guia {
+    display: block;
+  }
+}

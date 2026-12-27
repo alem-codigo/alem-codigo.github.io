@@ -64,8 +64,10 @@ const TRILHA = 'M356 244 C420 236 472 218 466 196 C460 174 430 160 430 135 C430 
 </section>
 
 <script>
+  import { movimentoReduzido } from '../lib/acessibilidade';
+
   const cena = document.querySelector<HTMLElement>('[data-cena]');
-  const reduzido = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduzido = movimentoReduzido();
   const subida = cena?.querySelector<SVGAnimationElement>('#subida');
   const mastro = cena?.querySelector<SVGAnimationElement>('#mastro');
 

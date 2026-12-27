@@ -1,0 +1,406 @@
+---
+/**
+ * Painel de acessibilidade, em todas as páginas, aberto pelo botão do cabeçalho
+ * (AcessibilidadeBotao.astro): Libras (VLibras), tamanho do
+ * texto e os recursos de src/lib/acessibilidade.ts, com o CSS em src/styles/acessibilidade.css.
+ *
+ * - As escolhas ficam só no navegador (localStorage) e são aplicadas antes da pintura pelo layout.
+ * - O VLibras é um script do Governo Federal: só é baixado quando o visitante clica em "Libras".
+ * - O painel é um popover: Esc e clique fora fecham, e o foco volta ao botão.
+ * - Sem JavaScript, nada aparece.
+ */
+import { RECURSOS, type Recurso } from '../lib/acessibilidade';
+
+const ICONES: Record<Recurso, string> = {
+  contraste: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18Z" fill="currentColor"/>',
+  links: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/>',
+  legivel: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
+  parado: '<path d="M8 5v14M16 5v14" stroke-width="3"/>',
+  guia: '<path d="M3 10h18M3 14h18"/><path d="M3 6h18M3 18h18" opacity=".4"/>',
+  cursor: '<path d="m4 4 7 17 2.5-7.5L21 11Z"/>',
+};
+---
+
+<div class="a11y" data-a11y-raiz>
+  <div id="a11y-painel" class="a11y-painel" popover role="dialog" aria-labelledby="a11y-titulo">
+    <div class="a11y-topo">
+      <h2 id="a11y-titulo">Acessibilidade</h2>
+      <button class="a11y-fechar" type="button" popovertarget="a11y-painel" popovertargetaction="hide" autofocus>
+        <svg class="a11y-icone" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+        <span class="visualmente-oculto">Fechar o painel de acessibilidade</span>
+      </button>
+    </div>
+
+    <div class="a11y-corpo">
+      <button class="a11y-libras" type="button" data-a11y-libras>
+        <svg class="a11y-icone" aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M18 11V6a2 2 0 0 0-4 0v1M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"></path>
+          <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.4l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"></path>
+        </svg>
+        <span><strong>Libras</strong><small>Tradução com o VLibras (Governo Federal)</small></span>
+      </button>
+
+      <div class="a11y-texto" role="group" aria-labelledby="a11y-texto-rotulo">
+        <p id="a11y-texto-rotulo" class="a11y-rotulo">Tamanho do texto (<span data-a11y-tamanho>100%</span>)</p>
+        <div class="a11y-tamanhos">
+          <button type="button" data-a11y-passo="-1" aria-label="A−, diminuir o texto">A−</button>
+          <button type="button" data-a11y-passo="0" aria-label="A, texto no tamanho normal">A</button>
+          <button type="button" data-a11y-passo="1" aria-label="A+, aumentar o texto">A+</button>
+        </div>
+      </div>
+
+      <div class="a11y-grade">
+        {
+          RECURSOS.map((r) => (
+            <button
+              class:list={['a11y-opcao', 'soMouse' in r && 'a11y-opcao--mouse']}
+              type="button"
+              aria-pressed="false"
+              data-a11y-recurso={r.id}
+            >
+              <svg class="a11y-icone" aria-hidden="true" viewBox="0 0 24 24" set:html={ICONES[r.id]} />
+              <span>
+                <strong>{r.rotulo}</strong>
+                <small>{r.ajuda}</small>
+              </span>
+            </button>
+          ))
+        }
+      </div>
+
+      <button class="a11y-restaurar" type="button" data-a11y-restaurar>Restaurar padrão</button>
+      <p class="a11y-nota">As escolhas ficam salvas neste navegador e valem para todas as páginas do site.</p>
+      <p class="a11y-aviso" role="status" data-a11y-aviso></p>
+    </div>
+  </div>
+
+  <div class="a11y-guia a11y-guia--cima" aria-hidden="true" data-a11y-guia-cima></div>
+  <div class="a11y-guia a11y-guia--baixo" aria-hidden="true" data-a11y-guia-baixo></div>
+</div>
+
+<script>
+  import {
+    alternarRecurso,
+    CHAVE_ACESSIBILIDADE,
+    ehPadrao,
+    EVENTO_ACESSIBILIDADE,
+    lerPreferencias,
+    mudarTexto,
+    PADRAO,
+    RECURSOS,
+    TAMANHOS_TEXTO,
+    type Preferencias,
+  } from '../lib/acessibilidade';
+  import { abrirVLibras } from '../lib/vlibras';
+
+  const html = document.documentElement;
+  const raiz = document.querySelector<HTMLElement>('[data-a11y-raiz]')!;
+  const painel = raiz.querySelector<HTMLElement>('#a11y-painel')!;
+  const aviso = raiz.querySelector<HTMLElement>('[data-a11y-aviso]')!;
+  const libras = raiz.querySelector<HTMLButtonElement>('[data-a11y-libras]')!;
+
+  function lerSalvas(): Preferencias {
+    try {
+      return lerPreferencias(localStorage.getItem(CHAVE_ACESSIBILIDADE));
+    } catch {
+      return PADRAO;
+    }
+  }
+
+  function salvar(p: Preferencias): void {
+    try {
+      if (ehPadrao(p)) localStorage.removeItem(CHAVE_ACESSIBILIDADE);
+      else localStorage.setItem(CHAVE_ACESSIBILIDADE, JSON.stringify(p));
+    } catch {
+      /* armazenamento bloqueado: vale só para esta página */
+    }
+  }
+
+  let atuais = lerSalvas();
+
+  function aplicar(p: Preferencias): void {
+    atuais = p;
+    const tamanho = TAMANHOS_TEXTO[p.texto] ?? 100;
+    html.style.fontSize = tamanho === 100 ? '' : `${tamanho}%`;
+    html.toggleAttribute('data-texto', tamanho > 100);
+    if (p.ativos.length > 0) html.dataset.a11y = p.ativos.join(' ');
+    else delete html.dataset.a11y;
+
+    for (const b of raiz.querySelectorAll<HTMLElement>('[data-a11y-recurso]')) {
+      b.setAttribute('aria-pressed', String(p.ativos.some((id) => id === b.dataset.a11yRecurso)));
+    }
+    raiz.querySelector('[data-a11y-tamanho]')!.textContent = `${tamanho.toLocaleString('pt-BR')}%`;
+    dispatchEvent(new Event(EVENTO_ACESSIBILIDADE));
+  }
+
+  function mudar(p: Preferencias, mensagem: string): void {
+    aplicar(p);
+    salvar(p);
+    aviso.textContent = mensagem;
+  }
+
+  aplicar(atuais);
+
+  painel.addEventListener('click', (e) => {
+    const botao = e.target instanceof Element ? e.target.closest<HTMLButtonElement>('button') : null;
+    if (!botao) return;
+
+    const recurso = RECURSOS.find((r) => r.id === botao.dataset.a11yRecurso);
+    if (recurso) {
+      const novas = alternarRecurso(atuais, recurso.id);
+      mudar(novas, `${recurso.rotulo}: ${novas.ativos.includes(recurso.id) ? 'ligado' : 'desligado'}.`);
+    } else if (botao.dataset.a11yPasso) {
+      const novas = mudarTexto(atuais, Number(botao.dataset.a11yPasso));
+      mudar(novas, `Texto em ${TAMANHOS_TEXTO[novas.texto]!.toLocaleString('pt-BR')}%.`);
+    } else if ('a11yRestaurar' in botao.dataset) {
+      mudar(PADRAO, 'Configurações restauradas.');
+    }
+  });
+
+  libras.addEventListener('click', async () => {
+    if (libras.getAttribute('aria-busy') === 'true') return;
+    libras.setAttribute('aria-busy', 'true');
+    aviso.textContent = 'Abrindo o VLibras…';
+    try {
+      await abrirVLibras();
+      aviso.textContent = '';
+      painel.hidePopover();
+    } catch {
+      aviso.textContent = 'Não foi possível abrir o VLibras agora. Verifique a conexão e tente de novo.';
+    } finally {
+      libras.removeAttribute('aria-busy');
+    }
+  });
+
+  // Guia de leitura: faixa livre na altura do mouse, com o resto da tela escurecido.
+  const METADE_DA_FAIXA = 44;
+  const cima = raiz.querySelector<HTMLElement>('[data-a11y-guia-cima]')!;
+  const baixo = raiz.querySelector<HTMLElement>('[data-a11y-guia-baixo]')!;
+  addEventListener(
+    'pointermove',
+    (e) => {
+      if (!atuais.ativos.includes('guia')) return;
+      cima.style.height = `${Math.max(0, e.clientY - METADE_DA_FAIXA)}px`;
+      baixo.style.top = `${e.clientY + METADE_DA_FAIXA}px`;
+    },
+    { passive: true },
+  );
+
+  // Outra aba mudou as preferências: sincroniza.
+  addEventListener('storage', (e) => {
+    if (e.key === CHAVE_ACESSIBILIDADE || e.key === null) aplicar(lerSalvas());
+  });
+</script>
+
+<style>
+  .a11y {
+    display: none;
+  }
+
+  :global(.js) .a11y {
+    display: contents;
+  }
+
+  .a11y-icone {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ---- Painel ---- */
+  .a11y-painel {
+    position: fixed;
+    /* Logo abaixo do cabeçalho fixo, alinhado à direita do conteúdo. */
+    inset: 5rem max(1rem, (100vw - var(--largura-max)) / 2) auto auto;
+    width: min(23.5rem, 100vw - 2rem);
+    max-height: calc(100dvh - 6rem);
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid var(--card-padrao-borda);
+    border-radius: var(--raio-l);
+    background: var(--card-padrao-fundo);
+    color: var(--card-padrao-texto);
+    box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.5);
+  }
+
+  .a11y-topo {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 0.6rem 0.6rem 1rem;
+    border-block-end: 1px solid var(--card-padrao-borda);
+    background: var(--cor-faixa);
+  }
+
+  .a11y-topo h2 {
+    font-size: var(--passo-1);
+  }
+
+  .a11y-fechar {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--raio-m);
+    background: transparent;
+    color: inherit;
+  }
+
+  .a11y-corpo {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+
+  .a11y-corpo small {
+    display: block;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+  }
+
+  .a11y-corpo strong {
+    display: block;
+    line-height: 1.3;
+  }
+
+  .a11y-libras {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border: 0;
+    border-radius: var(--raio-m);
+    background: var(--botao-fundo);
+    color: var(--botao-texto);
+    text-align: start;
+  }
+
+  .a11y-libras[aria-busy='true'] {
+    cursor: progress;
+  }
+
+  .a11y-rotulo {
+    margin-block-end: 0.4rem;
+    color: var(--card-padrao-texto-suave);
+    font-size: var(--passo--1);
+    font-weight: var(--peso-negrito);
+  }
+
+  .a11y-tamanhos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+  }
+
+  .a11y-tamanhos button,
+  .a11y-restaurar {
+    min-height: 2.75rem;
+    border: 1px solid var(--card-padrao-borda);
+    border-radius: var(--raio-m);
+    background: transparent;
+    color: inherit;
+    font-weight: var(--peso-negrito);
+  }
+
+  .a11y-tamanhos button:first-child {
+    font-size: 0.875rem;
+  }
+
+  .a11y-tamanhos button:last-child {
+    font-size: 1.25rem;
+  }
+
+  .a11y-grade {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+    gap: 0.5rem;
+  }
+
+  .a11y-opcao {
+    display: grid;
+    align-content: start;
+    gap: 0.35rem;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--card-padrao-borda);
+    border-radius: var(--raio-m);
+    background: var(--card-padrao-rodape);
+    color: inherit;
+    text-align: start;
+  }
+
+  .a11y-opcao small {
+    color: var(--card-padrao-texto-suave);
+  }
+
+  .a11y-opcao .a11y-icone {
+    color: var(--icone-cor);
+  }
+
+  /* Ligado: borda grossa e fundo ameixa, além do aria-pressed (não depende só da cor). */
+  .a11y-opcao[aria-pressed='true'] {
+    border-color: var(--icone-cor);
+    background: var(--icone-fundo);
+    box-shadow: inset 0 0 0 1.5px var(--icone-cor);
+  }
+
+  .a11y-opcao[aria-pressed='true'] small {
+    color: inherit;
+  }
+
+  @media (hover: hover) {
+    :is(.a11y-tamanhos button, .a11y-opcao, .a11y-restaurar, .a11y-fechar):hover {
+      border-color: var(--icone-cor);
+      background: color-mix(in srgb, var(--icone-cor) 10%, transparent);
+    }
+  }
+
+  /* Guia e cursor não fazem sentido em telas de toque. */
+  @media (hover: none) {
+    .a11y-opcao--mouse {
+      display: none;
+    }
+  }
+
+  .a11y-nota,
+  .a11y-aviso {
+    color: var(--card-padrao-texto-suave);
+    font-size: 0.8125rem;
+  }
+
+  .a11y-aviso:empty {
+    display: none;
+  }
+
+  /* ---- Guia de leitura (ligada em acessibilidade.css) ---- */
+  .a11y-guia {
+    position: fixed;
+    inset-inline: 0;
+    z-index: 30;
+    display: none;
+    background: rgb(0 0 0 / 0.62);
+    pointer-events: none;
+  }
+
+  .a11y-guia--cima {
+    top: 0;
+    height: calc(50vh - 44px);
+    border-block-end: 3px solid #ffe566;
+  }
+
+  .a11y-guia--baixo {
+    top: calc(50vh + 44px);
+    bottom: 0;
+    border-block-start: 3px solid #ffe566;
+  }
+</style>

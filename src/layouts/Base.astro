@@ -2,6 +2,7 @@
 import type { ImageMetadata } from 'astro';
 import { Font, getImage } from 'astro:assets';
 import imagemPadrao from '../assets/og/padrao.png';
+import Acessibilidade from '../components/Acessibilidade.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
 import { verificarIntegridade } from '../lib/integridade';
@@ -68,7 +69,20 @@ await verificarIntegridade();
         try {
           salvo = localStorage.getItem('tema');
         } catch (e) {}
-        var tema =
+        // Painel de acessibilidade (src/lib/acessibilidade.ts): recursos ligados e tamanho do texto.
+        var a11y = [];
+        try {
+          var p = JSON.parse(localStorage.getItem('acessibilidade')) || {};
+          a11y = Array.isArray(p.ativos) ? p.ativos : [];
+          var tamanho = [100, 112.5, 125, 137.5, 150][p.texto];
+          if (tamanho > 100) {
+            r.style.fontSize = tamanho + '%';
+            r.setAttribute('data-texto', '');
+          }
+        } catch (e) {}
+        if (a11y.length) r.dataset.a11y = a11y.join(' ');
+        // Alto contraste usa sempre o tema escuro.
+        var tema = a11y.indexOf('contraste') >= 0 ? 'escuro' :
           salvo === 'claro' || salvo === 'escuro'
             ? salvo
             : matchMedia('(prefers-color-scheme: light)').matches
@@ -119,6 +133,7 @@ await verificarIntegridade();
       <slot />
     </main>
     <SiteFooter />
+    <Acessibilidade />
     <script>
       // Luz que acompanha o mouse (.card--brilho e áreas com [data-luz], como a capa da home):
       // só posiciona --mx/--my; o efeito é todo em CSS.

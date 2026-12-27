@@ -1,0 +1,46 @@
+---
+/**
+ * Botão do cabeçalho que abre o painel de acessibilidade (Acessibilidade.astro, no fim da página),
+ * ao lado do botão de tema e com o mesmo estilo. Sem JavaScript, não aparece.
+ */
+---
+
+<button class="a11y-botao" type="button" popovertarget="a11y-painel" title="Acessibilidade">
+  <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+    <circle cx="12" cy="4.5" r="1.8"></circle>
+    <path d="M5 8.5c2.3.7 4.6 1 7 1s4.7-.3 7-1M12 9.5V14m0 0-3 6.5m3-6.5 3 6.5"></path>
+  </svg>
+  <span class="visualmente-oculto">Acessibilidade</span>
+</button>
+
+<style>
+  .a11y-botao {
+    display: none;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: var(--borda);
+    border-radius: var(--raio-m);
+    background: transparent;
+    color: var(--cor-texto);
+    transition: background-color var(--duracao) var(--curva);
+  }
+
+  :global(.js) .a11y-botao {
+    display: inline-grid;
+  }
+
+  .a11y-botao:hover {
+    background: color-mix(in srgb, var(--cor-texto) 6%, transparent);
+  }
+
+  .a11y-botao svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

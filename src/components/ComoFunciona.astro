@@ -1,25 +1,31 @@
 ---
-/** Resumo do passo a passo de `/como-participar` em quatro etapas. */
+/**
+ * Resumo do passo a passo de `/como-participar` em quatro etapas. Cada uma tem uma cena com o que o
+ * aluno vai encontrar: o card da mentoria, o formulário, o convite por e-mail e o certificado.
+ * As cenas são decorativas (aria-hidden), em HTML e CSS com os tokens do site, e acompanham o tema;
+ * só o certificado é sempre um papel branco.
+ */
 const PASSOS = [
   {
+    cena: 'mentoria',
     titulo: 'Escolha uma mentoria',
     texto: 'Cada turma tem tema, período e cursos elegíveis definidos.',
-    icone: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4-4',
   },
   {
+    cena: 'formulario',
     titulo: 'Inscreva-se pelo formulário',
     texto: 'Use o e-mail da sua conta Google: é para ele que vai o convite da turma.',
-    icone: 'M8 3h8l4 4v14H4V3h4m0 0v4h8M8 12h8M8 16h5',
   },
   {
+    cena: 'convite',
     titulo: 'Aceite o convite da turma',
     texto: 'Ele chega por e-mail e libera o Classroom e os materiais.',
-    icone: 'M3 6h18v12H3zM3 7l9 6 9-6',
   },
   {
+    cena: 'certificado',
     titulo: 'Participe e entregue o projeto final',
-    texto: 'Encontros ao vivo, atividades práticas e apoio dos mentores. A entrega final garante o certificado e pode contar como horas complementares.',
-    icone: 'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm-3.5 10.5L7 21l5-3 5 3-1.5-7.5',
+    texto:
+      'Encontros ao vivo, prática e apoio dos mentores. A entrega garante o certificado, que pode contar como horas complementares.',
   },
 ] as const;
 ---
@@ -28,32 +34,74 @@ const PASSOS = [
   <div class="container pilha como-funciona">
     <header class="secao-cabecalho">
       <div class="secao-cabecalho__texto">
-        <p class="rotulo">Como funciona</p>
-        <h2 id="como-funciona-titulo">Da inscrição ao certificado em quatro passos</h2>
+        <h2 id="como-funciona-titulo">Veja como funciona</h2>
       </div>
       <a class="link-seta" href="/como-participar/">Passo a passo completo</a>
     </header>
 
-    <ol class="como-funciona__passos" role="list">
+    <ol class="passos" role="list">
       {
         PASSOS.map((p, i) => (
-          <li class="como-funciona__passo">
-            <span class="icone">
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path
-                  d={p.icone}
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </span>
-            <span class="como-funciona__numero mono" aria-hidden="true">
-              {String(i + 1).padStart(2, '0')}
-            </span>
-            <h3>{p.titulo}</h3>
+          <li class="passo">
+            <div class="cena-passo" data-cena-passo={p.cena} aria-hidden="true">
+              {p.cena === 'mentoria' && (
+                <div class="folha folha--mentoria">
+                  <div class="folha__capa">
+                    <span class="folha__data">
+                      <b>09</b>mar
+                    </span>
+                  </div>
+                  <div class="folha__corpo">
+                    <span class="folha__pilula">Inscrições abertas</span>
+                    <i class="traco traco--forte" />
+                    <i class="traco traco--curto" />
+                  </div>
+                </div>
+              )}
+              {p.cena === 'formulario' && (
+                <div class="folha folha--formulario">
+                  <div class="folha__corpo">
+                    <b>E-mail da conta Google</b>
+                    <span class="folha__campo mono">aluno@email.com</span>
+                    <span class="folha__botao">Enviar</span>
+                  </div>
+                </div>
+              )}
+              {p.cena === 'convite' && (
+                <div class="folha">
+                  <div class="folha__assunto">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M3 6h18v12H3zM3 7l9 6 9-6" />
+                    </svg>
+                    <b>Convite para a turma</b>
+                  </div>
+                  <div class="folha__corpo">
+                    <i class="traco" />
+                    <i class="traco traco--curto" />
+                    <span class="folha__botao folha__botao--azul">Participar</span>
+                  </div>
+                </div>
+              )}
+              {p.cena === 'certificado' && (
+                <div class="folha folha--certificado">
+                  <b>Certificado</b>
+                  <i class="traco" />
+                  <i class="traco traco--curto" />
+                  <svg class="folha__assinatura" viewBox="0 0 104 42">
+                    <path d="M5 27C10 10 19 1 20 8 21 16 9 31 12 31 16 31 21 17 25 18 28 19 21 29 26 28 31 27 33 17 37 18 40 19 34 28 39 28 46 27 49 5 54 6 58 8 46 29 51 29 56 28 58 19 62 20 65 21 60 28 65 27 73 25 80 19 95 22" />
+                    <path class="folha__pauta" d="M3 38H100" />
+                  </svg>
+                  <svg class="folha__medalha" viewBox="0 0 50 58">
+                    <path class="folha__fita" d="M14 32 10 56l15-8 15 8-4-24Z" />
+                    <circle cx="25" cy="21" r="20" />
+                    <path class="folha__bandeira" d="M19 32V11l15 5.5L19 22" />
+                  </svg>
+                </div>
+              )}
+            </div>
+            <h3>
+              {i + 1}. {p.titulo}
+            </h3>
             <p class="texto-suave">{p.texto}</p>
           </li>
         ))
@@ -67,38 +115,233 @@ const PASSOS = [
     --pilha-espaco: var(--espaco-l);
   }
 
-  .como-funciona__passos {
+  .passos {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
     gap: var(--espaco-l) var(--espaco-m);
-    counter-reset: passo;
   }
 
-  .como-funciona__passo {
-    position: relative;
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-content: start;
-    gap: var(--espaco-2xs) var(--espaco-xs);
-    padding-block-start: var(--espaco-s);
-    border-block-start: var(--borda);
+  .passo {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-2xs);
   }
 
-  .como-funciona__numero {
-    align-self: center;
-    justify-self: end;
-    color: var(--cor-texto-suave);
-    font-size: var(--passo--1);
-    font-weight: 600;
-  }
-
-  .como-funciona__passo h3,
-  .como-funciona__passo p {
-    grid-column: 1 / -1;
-  }
-
-  .como-funciona__passo h3 {
+  .passo h3 {
     margin-block-start: var(--espaco-2xs);
     font-size: var(--passo-1);
+    line-height: 1.22;
+  }
+
+  /* ---- Cena ---- */
+  .cena-passo {
+    display: grid;
+    place-items: center;
+    height: 13.25rem;
+    overflow: hidden;
+    border-radius: var(--raio-l);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+
+  .cena-passo[data-cena-passo='mentoria'] {
+    background: var(--card-violeta-borda);
+  }
+
+  .cena-passo[data-cena-passo='formulario'] {
+    background: var(--icone-fundo);
+  }
+
+  .cena-passo[data-cena-passo='convite'] {
+    background: var(--pilula-em-andamento-fundo);
+  }
+
+  .cena-passo[data-cena-passo='certificado'] {
+    background: #693d84;
+  }
+
+  :root[data-a11y~='contraste'] .cena-passo {
+    border: 1px solid var(--cor-borda);
+    background: var(--cor-fundo);
+  }
+
+  .folha {
+    width: 12.5rem;
+    overflow: hidden;
+    border: 1px solid var(--card-padrao-borda);
+    border-radius: var(--raio-m);
+    background: var(--card-padrao-fundo);
+    color: var(--card-padrao-texto);
+    box-shadow: 0 14px 28px -14px rgb(0 0 0 / 0.45);
+  }
+
+  .folha__corpo {
+    display: grid;
+    justify-items: start;
+    gap: 0.55rem;
+    padding: 0.85rem;
+  }
+
+  .traco {
+    display: block;
+    width: 100%;
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: color-mix(in srgb, currentColor 24%, transparent);
+  }
+
+  .traco--curto {
+    width: 66%;
+  }
+
+  .traco--forte {
+    background: currentColor;
+  }
+
+  .folha__botao {
+    margin-block-start: 0.3rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: var(--raio-s);
+    background: var(--botao-fundo);
+    color: var(--botao-texto);
+    font-weight: var(--peso-negrito);
+  }
+
+  /* O botão do convite é o do Google Classroom, azul nos dois temas. */
+  .folha__botao--azul {
+    background: #0478c7;
+    color: #ffffff;
+  }
+
+  /* 1. Card da mentoria */
+  .folha--mentoria {
+    width: 11rem;
+  }
+
+  .folha__capa {
+    height: 4.5rem;
+    padding: 0.6rem;
+    background: linear-gradient(135deg, #693d84, #793670);
+  }
+
+  .folha__data {
+    display: inline-grid;
+    justify-items: center;
+    padding: 0.3rem 0.55rem;
+    border-radius: var(--raio-s);
+    background: #ffffff;
+    color: #693d84;
+    font-size: 0.75rem;
+    font-weight: var(--peso-negrito);
+    line-height: 1.1;
+  }
+
+  .folha__data b {
+    color: #2b2b3d;
+    font-size: 1.125rem;
+    line-height: 1;
+  }
+
+  .folha__pilula {
+    padding: 0.15rem 0.55rem;
+    border-radius: var(--raio-pilula);
+    background: var(--pilula-inscricoes-abertas-fundo);
+    color: var(--pilula-inscricoes-abertas-texto);
+    font-size: 0.75rem;
+    font-weight: var(--peso-negrito);
+  }
+
+  /* 2. Formulário */
+  .folha--formulario {
+    border-block-start: 6px solid var(--icone-cor);
+  }
+
+  .folha__campo {
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+    border: 2px solid var(--botao-fundo);
+    border-radius: var(--raio-s);
+    font-size: 0.75rem;
+  }
+
+  /* 3. Convite */
+  .folha__assunto {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 0.85rem;
+    border-block-end: 1px solid var(--card-padrao-borda);
+  }
+
+  .folha__assunto svg {
+    flex: none;
+    width: 1.375rem;
+    fill: none;
+    stroke: var(--pilula-em-andamento-texto);
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+  }
+
+  /* 4. Certificado: papel branco nos dois temas */
+  .folha--certificado {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+    height: 9.25rem;
+    padding: 1rem;
+    border: 0;
+    background: #ffffff;
+    color: #2b2b3d;
+    rotate: -3deg;
+  }
+
+  .folha--certificado b {
+    color: #793670;
+    font-size: 1.2rem;
+    font-weight: var(--peso-titulo);
+  }
+
+  .folha--certificado .traco {
+    width: 78%;
+  }
+
+  .folha--certificado .traco--curto {
+    width: 54%;
+  }
+
+  .folha__assinatura {
+    position: absolute;
+    inset: auto auto 0.8rem 1rem;
+    width: 6.5rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .folha__pauta {
+    stroke: #c9c6d3;
+    stroke-width: 1.5;
+  }
+
+  .folha__medalha {
+    position: absolute;
+    inset: auto 0.9rem 0.8rem auto;
+    width: 3.125rem;
+    fill: #a3468f;
+  }
+
+  .folha__fita {
+    fill: #793670;
+  }
+
+  .folha__bandeira {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 </style>

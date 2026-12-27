@@ -43,6 +43,7 @@ const { courseId, linkTurma } = Astro.props;
   import { buscarTurma, ErroTurma, montarConteudo } from '../lib/classroomApi';
   import { carregarGoogle, ErroLogin, esquecerToken, googleCarregado, pedirToken, tokenSalvo } from '../lib/loginGoogle';
   import { ativarVideos, montarPortal } from '../lib/portalDom';
+  import { movimentoReduzido } from '../lib/acessibilidade';
 
   const portal = document.querySelector<HTMLElement>('[data-portal]');
   const acesso = document.querySelector<HTMLElement>('[data-acesso-turma]');
@@ -125,7 +126,7 @@ const { courseId, linkTurma } = Astro.props;
       estado('conectado');
       avisar();
       if (!automatico) {
-        portal!.querySelector('#portal-titulo')!.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        portal!.querySelector('#portal-titulo')!.scrollIntoView({ behavior: movimentoReduzido() ? 'auto' : 'smooth' });
         portal!.querySelector<HTMLElement>('#portal-titulo')?.focus({ preventScroll: true });
       }
     }
