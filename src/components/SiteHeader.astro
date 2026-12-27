@@ -45,6 +45,25 @@ const temMenuMentorias = menuMentorias(mentorias, hojeEmSaoPaulo()).destaque !==
           </button>
         </div>
         <ul class="navegacao__lista" role="list">
+          <li>
+            <a
+              class="navegacao__link navegacao__link--inicio"
+              href="/"
+              title="Página inicial"
+              aria-current={itemAtivo(caminho, '/') ? 'page' : undefined}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+                <path
+                  d="M3 11 12 3l9 8M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5M9.5 21v-6a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"></path>
+              </svg>
+              <span>Início</span>
+            </a>
+          </li>
           {
             NAVEGACAO_PRINCIPAL.map((item) => {
               const comPainel = item.href === '/mentorias/' && temMenuMentorias;
@@ -228,6 +247,10 @@ const temMenuMentorias = menuMentorias(mentorias, hojeEmSaoPaulo()).destaque !==
     text-decoration: none;
   }
 
+  .navegacao__link--inicio {
+    gap: 0.5rem;
+  }
+
   .navegacao__link:hover {
     background: color-mix(in srgb, var(--cor-texto) 6%, transparent);
   }
@@ -282,6 +305,34 @@ const temMenuMentorias = menuMentorias(mentorias, hojeEmSaoPaulo()).destaque !==
       font-weight: var(--peso-normal);
     }
 
+    /* Só a casinha na barra; o nome continua para leitores de tela. */
+    .navegacao__link--inicio {
+      justify-content: center;
+      min-width: 2.75rem;
+    }
+
+    .navegacao__link--inicio span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    /* Sem texto para sublinhar: a página atual é marcada por uma linha sob o ícone. */
+    .navegacao__link--inicio[aria-current='page'] {
+      position: relative;
+    }
+
+    .navegacao__link--inicio[aria-current='page']::after {
+      content: '';
+      position: absolute;
+      inset: auto 0.55rem 0.2rem;
+      height: 3px;
+      background: var(--cor-destaque);
+    }
+
     .navegacao__cta {
       margin: 0 0 0 var(--espaco-2xs);
     }
@@ -326,6 +377,13 @@ const temMenuMentorias = menuMentorias(mentorias, hojeEmSaoPaulo()).destaque !==
 
     .navegacao__item--painel:is(:hover, :focus-within):not([data-fechado]) .navegacao__seta {
       rotate: 180deg;
+    }
+  }
+
+  /* Desktop estreito: com o botão "Inscrições abertas", a lista precisa de menos espaço entre itens. */
+  @media (60rem <= width < 68rem) {
+    .navegacao__lista {
+      gap: 0;
     }
   }
 

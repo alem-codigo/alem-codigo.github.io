@@ -55,7 +55,7 @@
   :root[data-texto] .cabecalho .navegacao__link,
   :root[data-texto] .cabecalho .botao {
     padding-inline: 0.4rem;
-    font-size: min(1.125rem, 1.75vw);
+    font-size: min(1.125rem, 1.6vw);
   }
 }
 

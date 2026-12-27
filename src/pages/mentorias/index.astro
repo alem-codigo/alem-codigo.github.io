@@ -67,9 +67,9 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 >
   <div class="container historico">
     <CabecalhoPagina
-      rotulo="Mentorias"
-      titulo="O caminho até aqui"
-      subtitulo="Todas as mentorias que já aconteceram, quem conduziu e quantos alunos se inscreveram."
+      trilha="Mentorias"
+      titulo="Mentorias"
+      subtitulo="O caminho até aqui: todas as mentorias que já aconteceram, quem conduziu e quantos alunos se inscreveram."
     >
       {
         numeros.length > 0 && (
@@ -321,7 +321,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--espaco-l);
-    padding-block: var(--espaco-xl) var(--espaco-2xl);
+    padding-block: var(--espaco-m) var(--espaco-2xl);
   }
 
   /* ---- Números ---- */

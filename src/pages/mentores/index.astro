@@ -54,9 +54,7 @@ const SECOES = [
   description="Conheça os mentores do Além do Código: os idealizadores do projeto e os profissionais parceiros."
 >
   <div class="container mentores-pagina" id="mentores">
-    <CabecalhoPagina
-      titulo="Conheça nossos mentores"
-    />
+    <CabecalhoPagina trilha="Mentores" titulo="Conheça nossos mentores" />
 
     {
       SECOES.map((secao) => (
@@ -125,7 +123,7 @@ const SECOES = [
   .mentores-pagina {
     display: grid;
     gap: var(--espaco-xl);
-    padding-block: var(--espaco-xl) var(--espaco-2xl);
+    padding-block: var(--espaco-m) var(--espaco-2xl);
   }
 
   .mentores-pagina__secao {

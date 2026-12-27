@@ -144,14 +144,8 @@ const PERGUNTAS = [
   description={`Sua empresa pode conduzir uma mentoria para estudantes de tecnologia do Cluster de TI da UniCesumar EaD. O ${SITE.nome} cuida de inscrições, turma e certificado.`}
 >
   <div class="container parcerias">
-    <nav class="trilha" aria-label="Trilha">
-      <a href="/">Início</a>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">Parcerias</span>
-    </nav>
-
     <CabecalhoPagina
-      rotulo="Parcerias"
+      trilha="Parcerias"
       titulo="Leve a sua empresa para dentro da formação em TI"
       subtitulo="Empresas parceiras conduzem mentorias para estudantes do Cluster de TI da UniCesumar EaD. A empresa traz o tema e os profissionais; o programa cuida do resto."
     >
@@ -379,15 +373,6 @@ const PERGUNTAS = [
     display: grid;
     gap: var(--espaco-2xl);
     padding-block: var(--espaco-m) var(--espaco-2xl);
-  }
-
-  .trilha {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--espaco-2xs);
-    margin-block-end: calc(var(--espaco-l) - var(--espaco-2xl));
-    color: var(--cor-texto-suave);
-    font-size: var(--passo--1);
   }
 
   .parcerias__secao {

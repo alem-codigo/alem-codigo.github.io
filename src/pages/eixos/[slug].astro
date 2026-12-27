@@ -12,6 +12,7 @@
 import type { GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
+import Trilha from '../../components/Trilha.astro';
 import Base from '../../layouts/Base.astro';
 import { caminhoEixo, ICONES_EIXO, paragrafos } from '../../lib/eixos';
 
@@ -31,13 +32,7 @@ const temDetalhes = e.aprendizagem || e.publico || e.perfil.length > 0;
 
 <Base title={`Eixo ${e.numero}: ${e.titulo}`} description={e.descricao}>
   <div class="container eixo-pagina">
-    <nav class="trilha" aria-label="Trilha">
-      <a href="/">Início</a>
-      <span aria-hidden="true">/</span>
-      <a href="/eixos/">Eixos</a>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">{e.titulo}</span>
-    </nav>
+    <Trilha atual={e.titulo} anteriores={[{ rotulo: 'Eixos', href: '/eixos/' }]} />
 
     <article class="folha">
       <div class:list={['folha__banner', { 'capa-padrao': !e.capa }]}>
@@ -194,14 +189,6 @@ const temDetalhes = e.aprendizagem || e.publico || e.perfil.length > 0;
     display: grid;
     gap: var(--espaco-m);
     padding-block: var(--espaco-l) var(--espaco-2xl);
-  }
-
-  .trilha {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--espaco-2xs);
-    color: var(--cor-texto-suave);
-    font-size: var(--passo--1);
   }
 
   /* ---- Folha: faixas empilhadas, sem espaço entre elas (como no site antigo) ---- */

@@ -22,6 +22,7 @@ import Estrelas from '../../components/Estrelas.astro';
 import MentorPerfil from '../../components/MentorPerfil.astro';
 import PortalTurma from '../../components/PortalTurma.astro';
 import StatusPilula from '../../components/StatusPilula.astro';
+import Trilha from '../../components/Trilha.astro';
 import Base from '../../layouts/Base.astro';
 import { linkDaTurma, mostrarPortal } from '../../lib/classroom';
 import { hojeEmSaoPaulo } from '../../lib/datas';
@@ -97,13 +98,7 @@ const depoimentos = r?.depoimentos ?? [];
   imagemAlt={m.capa ? `Capa da mentoria ${m.titulo}` : undefined}
 >
   <article class="container mentoria-pagina bento-pagina">
-    <nav class="mentoria-pagina__trilha" aria-label="Trilha">
-      <a href="/">Início</a>
-      <span aria-hidden="true">/</span>
-      <a href="/mentorias/">Mentorias</a>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">{m.titulo}</span>
-    </nav>
+    <Trilha atual={m.titulo} anteriores={[{ rotulo: 'Mentorias', href: '/mentorias/' }]} />
 
     <div class="bento" data-sem-parceiro={m.parceiro ? undefined : ''}>
       <header class="card bento__bloco bento__capa">
@@ -321,14 +316,6 @@ const depoimentos = r?.depoimentos ?? [];
     display: grid;
     gap: var(--espaco-m);
     padding-block: var(--espaco-l) var(--espaco-2xl);
-  }
-
-  .mentoria-pagina__trilha {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--espaco-2xs);
-    color: var(--cor-texto-suave);
-    font-size: var(--passo--1);
   }
 
   /* ---- Banner: faixa larga (21:9), mais baixa no celular ---- */

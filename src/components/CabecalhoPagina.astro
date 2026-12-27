@@ -1,36 +1,46 @@
 ---
 /**
- * Cabeçalho das páginas internas (Mentorias, Eixos, Mentores, Como participar, Sobre): título (h1), com
- * rótulo em mono e subtítulo opcionais. Título e subtítulo usam a largura toda do conteúdo, sem
- * a largura máxima de leitura (só quebram quando o texto não cabe na linha), e o subtítulo tem o
+ * Cabeçalho das páginas internas (Mentorias, Eixos, Mentores, Como participar, Sobre etc.): trilha,
+ * título (h1) e subtítulo opcional. Título e subtítulo usam a largura toda do conteúdo, sem a
+ * largura máxima de leitura (só quebram quando o texto não cabe na linha), e o subtítulo tem o
  * mesmo tamanho em todas as páginas. O slot padrão fica à direita no desktop (ex.: um botão).
  */
+import Trilha from './Trilha.astro';
+
 interface Props {
-  rotulo?: string;
+  /** Nome da página na trilha (Início / …). */
+  trilha: string;
   titulo: string;
   subtitulo?: string;
 }
 
-const { rotulo, titulo, subtitulo } = Astro.props;
+const { trilha, titulo, subtitulo } = Astro.props;
 const temAcoes = Astro.slots.has('default');
 ---
 
-<header class="cabecalho-pagina">
-  <div class="cabecalho-pagina__texto">
-    {rotulo && <p class="rotulo">{rotulo}</p>}
-    <h1>{titulo}</h1>
-    {subtitulo && <p class="cabecalho-pagina__subtitulo">{subtitulo}</p>}
-  </div>
-  {
-    temAcoes && (
-      <div class="cabecalho-pagina__acoes">
-        <slot />
-      </div>
-    )
-  }
-</header>
+<div class="topo-pagina">
+  <Trilha atual={trilha} />
+  <header class="cabecalho-pagina">
+    <div class="cabecalho-pagina__texto">
+      <h1>{titulo}</h1>
+      {subtitulo && <p class="cabecalho-pagina__subtitulo">{subtitulo}</p>}
+    </div>
+    {
+      temAcoes && (
+        <div class="cabecalho-pagina__acoes">
+          <slot />
+        </div>
+      )
+    }
+  </header>
+</div>
 
 <style>
+  .topo-pagina {
+    display: grid;
+    gap: var(--espaco-l);
+  }
+
   .cabecalho-pagina {
     display: flex;
     flex-wrap: wrap;

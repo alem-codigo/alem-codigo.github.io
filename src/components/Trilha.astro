@@ -1,0 +1,37 @@
+---
+/**
+ * Caminho da página ("Início / Eixos / Conteúdo técnico"), em todas as páginas internas.
+ * `anteriores` são os níveis entre o início e a página atual; `atual` é o nome dela, sem link.
+ */
+import type { ItemNavegacao } from '../lib/navegacao';
+
+interface Props {
+  atual: string;
+  anteriores?: readonly ItemNavegacao[];
+}
+
+const { atual, anteriores = [] } = Astro.props;
+const itens: ItemNavegacao[] = [{ rotulo: 'Início', href: '/' }, ...anteriores];
+---
+
+<nav class="trilha" aria-label="Trilha">
+  {
+    itens.map((item) => (
+      <>
+        <a href={item.href}>{item.rotulo}</a>
+        <span aria-hidden="true">/</span>
+      </>
+    ))
+  }
+  <span aria-current="page">{atual}</span>
+</nav>
+
+<style>
+  .trilha {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--espaco-2xs);
+    color: var(--cor-texto-suave);
+    font-size: var(--passo--1);
+  }
+</style>

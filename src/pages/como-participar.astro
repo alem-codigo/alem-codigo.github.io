@@ -87,15 +87,9 @@ const PERGUNTAS = [
   description="Passo a passo para participar das mentorias do Além do Código: conta Google, inscrição, convite da turma no Classroom e notificações."
 >
   <div class="container participar">
-    <nav class="trilha" aria-label="Trilha">
-      <a href="/">Início</a>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">Como participar</span>
-    </nav>
-
     <CabecalhoPagina
-      rotulo="Como participar"
-      titulo="Da inscrição ao primeiro encontro"
+      trilha="Como participar"
+      titulo="Como participar"
       subtitulo="As mentorias acontecem no Google Classroom, e o acesso depende de quatro passos. O terceiro, aceitar o convite da turma, é o que mais gente esquece."
     >
       {
@@ -314,14 +308,6 @@ const PERGUNTAS = [
     display: grid;
     gap: var(--espaco-l);
     padding-block: var(--espaco-m) var(--espaco-2xl);
-  }
-
-  .trilha {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--espaco-2xs);
-    color: var(--cor-texto-suave);
-    font-size: var(--passo--1);
   }
 
   /* ---- Corpo: índice + conteúdo. No celular, o índice vira uma linha de links no topo. ---- */

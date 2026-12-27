@@ -36,14 +36,8 @@ const SECOES = [
   description={`Como o site do ${SITE.nome} trata dados pessoais, inclusive no acesso à turma com a conta Google.`}
 >
   <div class="container privacidade">
-    <nav class="privacidade__trilha" aria-label="Trilha">
-      <a href="/">Início</a>
-      <span aria-hidden="true">/</span>
-      <span aria-current="page">Privacidade</span>
-    </nav>
-
     <CabecalhoPagina
-      rotulo="Privacidade"
+      trilha="Privacidade"
       titulo="Política de privacidade"
       subtitulo={`O que o site do ${SITE.nome} acessa, o que guarda (quase nada) e como falar com a gente.`}
     />
@@ -237,15 +231,7 @@ const SECOES = [
   .privacidade {
     display: grid;
     gap: var(--espaco-l);
-    padding-block: var(--espaco-l) var(--espaco-2xl);
-  }
-
-  .privacidade__trilha {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--espaco-2xs);
-    color: var(--cor-texto-suave);
-    font-size: var(--passo--1);
+    padding-block: var(--espaco-m) var(--espaco-2xl);
   }
 
   .privacidade__grade {
