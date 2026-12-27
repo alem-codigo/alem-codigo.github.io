@@ -1,6 +1,11 @@
 ---
-/** Chamada para os eixos de aprendizagem: um card por eixo, na ordem do campo `ordem`. */
+/**
+ * Chamada para os eixos de aprendizagem: um card por eixo, na ordem do campo `ordem`. A foto de capa
+ * do eixo é o fundo do card e se funde no véu das peças de /eixos (mesmos tokens `--peca-*`), que
+ * fica atrás do texto. Eixo sem capa usa a capa padrão.
+ */
 import { getCollection } from 'astro:content';
+import { Image } from 'astro:assets';
 import { caminhoEixo } from '../lib/eixos';
 
 const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.data.ordem);
@@ -21,13 +26,26 @@ const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.dat
       {
         eixos.map((e) => (
           <li class="card card--brilho eixo">
+            <div class="eixo__fundo" aria-hidden="true">
+              {e.data.capa ? (
+                <Image
+                  src={e.data.capa}
+                  alt=""
+                  widths={[320, 480, 800]}
+                  sizes="(width >= 72rem) 20rem, (width >= 30rem) 50vw, 100vw"
+                  style={`object-position: center ${e.data.capaPosicao}%`}
+                />
+              ) : (
+                <span class="capa-padrao" />
+              )}
+            </div>
             <span class="eixo__numero mono">Eixo {e.data.numero}</span>
             <h3>
               <a class="eixo__link" href={caminhoEixo(e.id)}>
                 {e.data.titulo}
               </a>
             </h3>
-            <p class="texto-suave">{e.data.descricao}</p>
+            <p class="eixo__descricao">{e.data.descricao}</p>
           </li>
         ))
       }
@@ -50,7 +68,64 @@ const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.dat
   }
 
   .eixo {
+    --_foto: 13rem;
+
     gap: var(--espaco-2xs);
+    padding: calc(var(--_foto) - 3.5rem) var(--espaco-s) var(--espaco-s);
+    border-color: transparent;
+    background: var(--peca-veu);
+    color: var(--peca-texto);
+  }
+
+  /* Foto no topo, que some no véu antes de o texto começar (contraste com qualquer foto). */
+  .eixo__fundo {
+    position: absolute;
+    inset: -1px -1px auto; /* cobre a borda do card */
+    z-index: -1;
+    height: var(--_foto);
+    overflow: hidden;
+    /* Só em cima: embaixo, a foto se funde no véu. */
+    border-start-start-radius: inherit;
+    border-start-end-radius: inherit;
+  }
+
+  /* Tema escuro: sem a luz interna, que marcaria a emenda da foto; a borda continua acendendo. */
+  .eixo::before {
+    display: none;
+  }
+
+  .eixo__fundo > :global(*) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.5s var(--curva);
+  }
+
+  .eixo__fundo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      transparent 30%,
+      color-mix(in srgb, var(--peca-veu) 92%, transparent) calc(100% - 3.5rem),
+      var(--peca-veu)
+    );
+  }
+
+  .eixo:is(:hover, :has(.eixo__link:focus-visible)) .eixo__fundo > :global(*) {
+    scale: 1.08;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eixo__fundo > :global(*) {
+      transition: none;
+    }
+
+    .eixo:is(:hover, :has(.eixo__link:focus-visible)) .eixo__fundo > :global(*) {
+      scale: none;
+    }
   }
 
   .eixo:has(.eixo__link:focus-visible) {
@@ -59,7 +134,7 @@ const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.dat
   }
 
   .eixo__numero {
-    color: var(--icone-cor);
+    color: var(--peca-rotulo);
     font-size: var(--passo--1);
     font-weight: 700;
   }
@@ -71,7 +146,11 @@ const eixos = (await getCollection('eixos')).sort((a, b) => a.data.ordem - b.dat
     hyphens: auto;
   }
 
-  .eixo__link {
+  .eixo__descricao {
+    font-size: var(--passo--1);
+  }
+
+  .card .eixo__link {
     color: inherit;
     text-decoration: none;
   }
