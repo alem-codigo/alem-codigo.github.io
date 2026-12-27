@@ -44,13 +44,30 @@ export const ALCANCE_ABA = 2.15;
 
 const n = (v: number) => String(Math.round(v * 10) / 10);
 
-/** Trecho da aba centrada em (cx, cy); (ex, ey) é o sentido do traçado e (nx, ny), para onde ela sai. */
-function aba(cx: number, cy: number, ex: number, ey: number, nx: number, ny: number, raio: number, paraFora: boolean): string {
+/**
+ * Trecho da aba centrada em (cx, cy), na borda já recuada; (ex, ey) é o sentido do traçado e
+ * (nx, ny), para fora da peça. O círculo fica no mesmo lugar com qualquer folga: a aba encolhe e o
+ * furo cresce por igual, e o vão entre as peças é constante.
+ */
+function aba(
+  cx: number,
+  cy: number,
+  ex: number,
+  ey: number,
+  nx: number,
+  ny: number,
+  raioBase: number,
+  paraFora: boolean,
+  folga: number,
+): string {
   const s = paraFora ? 1 : -1;
   const p = (u: number, v: number) => `${n(cx + u * ex + v * s * nx)} ${n(cy + u * ey + v * s * ny)}`;
-  const w = PESCOCO * raio;
-  const h = ALTURA_PESCOCO * raio;
-  const q = CURVA * raio;
+  const raio = raioBase - s * folga;
+  const w = PESCOCO * raioBase - s * folga;
+  const q = CURVA * raioBase + s * folga;
+  // Distância da borda original ao centro do círculo, somada ao recuo da borda.
+  const centro = (ALTURA_PESCOCO + Math.sqrt(1 - PESCOCO ** 2)) * raioBase + s * folga;
+  const h = centro - Math.sqrt(raio ** 2 - w ** 2);
   return [
     `L${p(-w - q, 0)}`,
     `Q${p(-w, 0)} ${p(-w, h)}`,
@@ -59,13 +76,16 @@ function aba(cx: number, cy: number, ex: number, ey: number, nx: number, ny: num
   ].join('');
 }
 
-/** Caminho SVG da peça `i`, no sentido horário, com a origem deslocada para (ox, oy). */
-export function caminhoDaPeca(a: Arranjo, i: number, ox = 0, oy = 0): string {
+/**
+ * Caminho SVG da peça `i`, no sentido horário, com a origem deslocada para (ox, oy). `folga` recua
+ * todo o contorno: entre duas peças vizinhas sobra um vão de `2 × folga`.
+ */
+export function caminhoDaPeca(a: Arranjo, i: number, ox = 0, oy = 0, folga = 0): string {
   const { x, y, largura, altura } = a.pecas[i]!;
-  const x0 = x - ox;
-  const y0 = y - oy;
-  const x1 = x0 + largura;
-  const y1 = y0 + altura;
+  const x0 = x - ox + folga;
+  const y0 = y - oy + folga;
+  const x1 = x - ox + largura - folga;
+  const y1 = y - oy + altura - folga;
   const abas = a.encaixes.flatMap((e) => {
     if (e.de === i) return [{ lado: e.lado, posicao: e.posicao, fora: true }];
     if (e.para === i) return [{ lado: OPOSTO[e.lado], posicao: e.posicao, fora: false }];
@@ -80,10 +100,10 @@ export function caminhoDaPeca(a: Arranjo, i: number, ox = 0, oy = 0): string {
       .map((b) => {
         const px = b.posicao - ox;
         const py = b.posicao - oy;
-        if (lado === 'topo') return aba(px, y0, 1, 0, 0, -1, a.raio, b.fora);
-        if (lado === 'direita') return aba(x1, py, 0, 1, 1, 0, a.raio, b.fora);
-        if (lado === 'base') return aba(px, y1, -1, 0, 0, 1, a.raio, b.fora);
-        return aba(x0, py, 0, -1, -1, 0, a.raio, b.fora);
+        if (lado === 'topo') return aba(px, y0, 1, 0, 0, -1, a.raio, b.fora, folga);
+        if (lado === 'direita') return aba(x1, py, 0, 1, 1, 0, a.raio, b.fora, folga);
+        if (lado === 'base') return aba(px, y1, -1, 0, 0, 1, a.raio, b.fora, folga);
+        return aba(x0, py, 0, -1, -1, 0, a.raio, b.fora, folga);
       })
       .join('');
   };

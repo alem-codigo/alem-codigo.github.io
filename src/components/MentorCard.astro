@@ -137,6 +137,8 @@ const p = mentor.data;
     border-radius: 50%;
     background: var(--mentor-destaque-fundo);
     color: var(--mentor-destaque);
+    /* O translate do hover a põe acima do link que cobre o card: o clique passa para ele. */
+    pointer-events: none;
     transition: translate var(--duracao) var(--curva);
   }
 

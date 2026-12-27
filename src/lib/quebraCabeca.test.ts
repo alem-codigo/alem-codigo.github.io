@@ -66,6 +66,15 @@ describe('caminhoDaPeca', () => {
     expect(pontos(direita).has(arco(esquerda)[2]!)).toBe(true);
   });
 
+  it('com folga, o vão entre as peças é constante: na borda reta e em volta da aba', () => {
+    const folga = 2;
+    const [esquerda, direita] = [caminhoDaPeca(a, 0, 0, 0, folga), caminhoDaPeca(a, 1, 0, 0, folga)];
+    const raio = (d: string) => Number(/A([\d.]+) /.exec(d)![1]);
+    expect(raio(direita) - raio(esquerda)).toBe(2 * folga);
+    expect(esquerda).toContain('L198 2');
+    expect(direita.startsWith('M202 2')).toBe(true);
+  });
+
   it('desloca a origem', () => {
     expect(caminhoDaPeca(a, 1, 200, 0).startsWith('M0 0')).toBe(true);
   });

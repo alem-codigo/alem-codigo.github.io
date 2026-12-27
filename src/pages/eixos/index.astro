@@ -26,13 +26,16 @@ const ARRANJOS = [
   { id: 'p', arranjo: arranjoEmGrade(total, 1, 358, 262, 26) },
 ];
 
+/** Metade do vão entre as peças, recortado na própria forma (nada é desenhado por cima da peça). */
+const FOLGA = 2.5;
+
 const pct = (v: number, de: number) => `${Math.round((v / de) * 1e5) / 1e3}%`;
 
 const pecas = [...eixos, null].map((eixo, i) => ({
   eixo,
   formas: ARRANJOS.map(({ id, arranjo }) => {
     const c = caixaDaPeca(arranjo, i);
-    return { id, caixa: c, d: caminhoDaPeca(arranjo, i, c.x, c.y) };
+    return { id, caixa: c, d: caminhoDaPeca(arranjo, i, c.x, c.y, FOLGA) };
   }),
   // Caixa (com a folga das abas) e a própria folga, por arranjo: --g-x, --g-y, --g-l, --g-a, --g-fx, --g-fy…
   estilo: ARRANJOS.map(({ id, arranjo }) => {
@@ -235,9 +238,6 @@ const proporcoes = ARRANJOS.map(({ id, arranjo }) => `--${id}-proporcao:${arranj
   .peca__corpo {
     position: absolute;
     inset: 0;
-    transition:
-      translate var(--duracao-lenta) var(--curva),
-      filter var(--duracao-lenta) var(--curva);
   }
 
   .peca__link {
@@ -303,40 +303,37 @@ const proporcoes = ARRANJOS.map(({ id, arranjo }) => `--${id}-proporcao:${arranj
     line-height: 1.4;
   }
 
-  /* Corte entre as peças: contorno na cor da página. Com o foco do teclado, na cor do foco. */
+  /* Contorno só com o foco do teclado; o vão entre as peças vem da própria forma. */
   .peca__contorno {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     overflow: visible;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .peca__contorno path {
     fill: none;
-    stroke: var(--cor-fundo);
-    stroke-width: 5;
+    stroke: var(--cor-foco);
+    stroke-width: 4;
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
   }
 
-  .peca:has(.peca__link:focus-visible) .peca__contorno path {
-    stroke: var(--cor-foco);
+  .peca:has(.peca__link:focus-visible) .peca__contorno {
+    visibility: visible;
   }
 
-  /* ---- Mouse ou foco: a peça sobe e a foto se aproxima ---- */
+  /* ---- Mouse ou foco: a foto se aproxima; a peça fica parada, para o vão continuar igual ---- */
   .peca:hover,
   .peca:has(.peca__link:focus-visible) {
     z-index: 2;
   }
 
-  .peca:not(.peca--voce):is(:hover, :has(.peca__link:focus-visible)) .peca__corpo {
-    translate: 0 -6px;
-    filter: drop-shadow(0 16px 18px rgb(14 12 21 / 0.35));
-  }
-
   .peca:is(:hover, :has(.peca__link:focus-visible)) .peca__foto {
-    scale: 1.05;
+    scale: 1.08;
   }
 
   /* ---- Peça "você": solta e inclinada; com o mouse ou o foco, encaixa ----
@@ -439,21 +436,11 @@ const proporcoes = ARRANJOS.map(({ id, arranjo }) => `--${id}-proporcao:${arranj
     color: var(--peca-rotulo);
   }
 
-  /* Sem contorno enquanto está solta: o corte só faz sentido encaixada. */
-  .peca--voce:not(:hover, :has(.peca__link:focus-visible)) .peca__contorno {
-    visibility: hidden;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .peca__corpo,
     .peca--voce .peca__corpo,
     .peca--voce :is(.peca__link, .peca__titulo, .peca__seta),
     .peca__foto {
       transition: none;
-    }
-
-    .peca:not(.peca--voce):is(:hover, :has(.peca__link:focus-visible)) .peca__corpo {
-      translate: none;
     }
 
     .peca:is(:hover, :has(.peca__link:focus-visible)) .peca__foto {
