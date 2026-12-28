@@ -1,7 +1,9 @@
 ---
 /**
  * Mentorias (/mentorias): o histórico do programa em linha do tempo (D-40).
- * - Faixas no topo (#agora) só quando há turma com inscrições abertas, em breve ou em andamento;
+ * - Cards das turmas atuais no topo (#agora), lado a lado, só quando há turma com inscrições
+ *   abertas, em breve ou em andamento (D-44), numa linha só, que rola quando não cabem. Com mais de
+ *   4, dá para ver todas (cards baixos, com o texto sobre a capa) ou em lista. Ao terminar, a turma passa para a linha do tempo;
  * - Linha do tempo das realizadas, da mais recente para a mais antiga, agrupadas por ano. A linha
  *   inteira leva à página da mentoria; a avaliação só aparece com respostas suficientes (D-26);
  * - "Me avise" no fim (D-19; sem FORM_AVISO, o link da newsletter).
@@ -30,6 +32,7 @@ import {
   periodoCurto,
   slugParceiro,
   textoInscricoesComAno,
+  textoRealizacao,
 } from '../../lib/mentorias';
 import { FORM_AVISO, NEWSLETTER } from '../../lib/site';
 
@@ -58,6 +61,13 @@ const eixos = todosEixos
   .filter((e) => realizadas.some((m) => m.eixos.some((r) => r.id === e.id)))
   .sort((a, b) => a.data.ordem - b.data.ordem);
 const parcerias = opcoesParceria(realizadas.map((m) => m.parceiro?.nome));
+/** Modos de ver as turmas atuais, oferecidos com mais de 4 (traçados do Lucide, ISC). */
+const MODOS = [
+  { valor: 'linha', rotulo: 'Em linha', icone: 'M2 3v18M22 3v18M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z' },
+  { valor: 'todas', rotulo: 'Todas', icone: 'M3 3h7v7H3ZM14 3h7v7h-7ZM14 14h7v7h-7ZM3 14h7v7H3Z' },
+  { valor: 'lista', rotulo: 'Lista', icone: 'M3 5h.01M3 12h.01M3 19h.01M8 5h13M8 12h13M8 19h13' },
+];
+const comModos = ativas.length > 4;
 const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 ---
 
@@ -87,24 +97,59 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 
     {
       ativas.length > 0 && (
-        <section id="agora" aria-labelledby="agora-titulo">
-          <h2 class="visualmente-oculto" id="agora-titulo">
-            Turmas atuais
-          </h2>
-          <ul class="agora" role="list">
+        <section class="turmas" id="agora" aria-labelledby="agora-titulo" data-turmas data-modo="linha">
+          <div class:list={['turmas__topo', { 'visualmente-oculto': !comModos }]}>
+            <h2 id="agora-titulo">Turmas atuais</h2>
+            {comModos && (
+              <fieldset class="turmas__modos">
+                <legend class="visualmente-oculto">Modo de visualização</legend>
+                {MODOS.map((modo) => (
+                  <label class="turmas__modo">
+                    <input type="radio" name="modo" value={modo.valor} checked={modo.valor === 'linha'} />
+                    <span>
+                      <svg aria-hidden="true" viewBox="0 0 24 24"><path d={modo.icone} /></svg>
+                      {modo.rotulo}
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
+            )}
+          </div>
+          <div class="turmas__palco">
+          <button class="turmas__seta turmas__seta--antes" type="button" data-rolar="-1" aria-label="Turmas anteriores" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <button class="turmas__seta turmas__seta--depois" type="button" data-rolar="1" aria-label="Próximas turmas" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
+          </button>
+          <ul class="agora" role="list" data-quantas={Math.min(ativas.length, 4)} data-lista-turmas>
             {ativas.map(({ mentoria, status }) => (
-              <li class="card card--brilho faixa" data-variante={status === 'inscricoes-abertas' ? 'violeta' : undefined}>
-                <StatusPilula status={status} />
-                <a class="faixa__titulo" href={caminhoMentoria(mentoria.entrada.id)}>
-                  {mentoria.titulo}
-                </a>
-                <span class="texto-suave">{textoInscricoesComAno(mentoria, status, hoje)}</span>
-                <span class="faixa__acao" aria-hidden="true">
-                  {status === 'inscricoes-abertas' ? 'Ver e se inscrever' : 'Ver a mentoria'} →
-                </span>
+              <li class="card card--brilho atual" data-variante={status === 'inscricoes-abertas' ? 'violeta' : undefined}>
+                {mentoria.capa ? (
+                  <Image class="atual__capa" src={mentoria.capa} alt="" widths={[400, 800]} sizes="(min-width: 64rem) 36rem, 90vw" />
+                ) : (
+                  <div class="atual__capa capa-padrao" />
+                )}
+                <div class="atual__corpo">
+                  <StatusPilula status={status} />
+                  <a class="atual__titulo" href={caminhoMentoria(mentoria.entrada.id)}>
+                    {mentoria.titulo}
+                  </a>
+                  <span class="atual__data">
+                    {status === 'inscricoes-abertas' || status === 'em-breve'
+                      ? textoInscricoesComAno(mentoria, status, hoje)
+                      : `Realização: ${textoRealizacao(mentoria, hoje)}`}
+                  </span>
+                  {status === 'inscricoes-abertas' ? (
+                    <span class="botao atual__botao" aria-hidden="true">Ver e se inscrever</span>
+                  ) : (
+                    <span class="atual__ver" aria-hidden="true">Ver a mentoria →</span>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
+          </div>
         </section>
       )
     }
@@ -258,6 +303,44 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 </Base>
 
 <script>
+  import { movimentoReduzido } from '../../lib/acessibilidade';
+
+  // Turmas atuais: setas da linha (só enquanto houver o que rolar) e modos de visualização.
+  const turmas = document.querySelector<HTMLElement>('[data-turmas]');
+  if (turmas) {
+    const lista = turmas.querySelector<HTMLElement>('[data-lista-turmas]')!;
+    const setas = [...turmas.querySelectorAll<HTMLButtonElement>('[data-rolar]')];
+
+    const atualizarSetas = () => {
+      const fim = lista.scrollWidth - lista.clientWidth;
+      const esconder = (s: HTMLButtonElement) =>
+        s.dataset.rolar === '1' ? lista.scrollLeft >= fim - 8 : lista.scrollLeft <= 8;
+      const focada = setas.find((s) => s === document.activeElement);
+      for (const s of setas) s.hidden = esconder(s);
+      // A seta usada some no fim da linha: o foco passa para a outra, em vez de se perder.
+      if (focada?.hidden) setas.find((s) => !s.hidden)?.focus({ preventScroll: true });
+    };
+
+    for (const seta of setas) {
+      seta.addEventListener('click', () => {
+        lista.scrollBy({
+          left: Number(seta.dataset.rolar) * lista.clientWidth * 0.9,
+          behavior: movimentoReduzido() ? 'auto' : 'smooth',
+        });
+      });
+    }
+    lista.addEventListener('scroll', atualizarSetas, { passive: true });
+    new ResizeObserver(atualizarSetas).observe(lista);
+
+    turmas.addEventListener('change', (e) => {
+      if (!(e.target instanceof HTMLInputElement) || e.target.name !== 'modo') return;
+      turmas.dataset.modo = e.target.value;
+      atualizarSetas();
+    });
+  }
+</script>
+
+<script>
   const form = document.querySelector<HTMLFormElement>('[data-filtros]');
 
   if (form) {
@@ -349,34 +432,363 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
   }
 
   /* ---- Faixas das turmas atuais ---- */
-  .agora {
+  .turmas {
     display: grid;
-    gap: var(--espaco-2xs);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espaco-s);
   }
 
-  .faixa {
-    flex-flow: row wrap;
+  .turmas__topo {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--espaco-2xs) var(--espaco-s);
-    max-width: none;
-    padding: var(--espaco-s) var(--espaco-m);
+    justify-content: space-between;
+    gap: var(--espaco-2xs) var(--espaco-m);
   }
 
-  .card a.faixa__titulo {
+  .turmas__topo h2 {
+    font-size: var(--passo-2);
+  }
+
+  /* Sem JavaScript, os modos não funcionariam: fica a linha, que rola. */
+  .turmas__modos {
+    display: none;
+  }
+
+  :global(.js) .turmas__modos {
+    display: flex;
+    margin: 0;
+    padding: 0.2rem;
+    border: var(--borda);
+    border-radius: var(--raio-pilula);
+    background: var(--card-padrao-fundo);
+  }
+
+  .turmas__modo {
+    position: relative;
+    cursor: pointer;
+  }
+
+  .turmas__modo input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .turmas__modo span {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.5rem;
+    padding-inline: 0.9rem;
+    border-radius: var(--raio-pilula);
+    font-size: var(--passo--1);
+    font-weight: var(--peso-negrito);
+  }
+
+  .turmas__modo input:checked + span {
+    background: var(--botao-fundo);
+    color: var(--botao-texto);
+  }
+
+  .turmas__modo input:focus-visible + span {
+    outline: 3px solid var(--cor-foco);
+    outline-offset: 2px;
+  }
+
+  .turmas :is(.turmas__modo, .turmas__seta) svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .turmas__palco {
+    position: relative;
+    min-width: 0;
+  }
+
+  .turmas__seta {
+    position: absolute;
+    z-index: 3;
+    top: 4.75rem; /* meio da capa, para não cobrir o texto */
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 2px solid var(--card-padrao-fundo);
+    border-radius: 50%;
+    background: var(--botao-fundo);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+    color: var(--botao-texto);
+    cursor: pointer;
+    translate: 0 -50%;
+  }
+
+  .turmas__seta[hidden],
+  .turmas:not([data-modo='linha']) .turmas__seta {
+    display: none;
+  }
+
+  .turmas__seta--antes {
+    inset-inline-start: -0.9rem;
+  }
+
+  .turmas__seta--depois {
+    inset-inline-end: -0.9rem;
+  }
+
+  /* No toque, a linha rola com o dedo. */
+  @media (hover: none) {
+    .turmas__seta {
+      display: none;
+    }
+  }
+
+  /* ---- Modo "em linha" (padrão): até 4 à vista; com uma só, a capa vai para o lado ---- */
+  .agora {
+    --_por-linha: 1.15; /* no celular, a ponta do próximo card mostra que a linha rola */
+
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (var(--_por-linha) - 1) * var(--espaco-s)) / var(--_por-linha));
+    gap: var(--espaco-s);
+    /* Folga para a sombra, a subida do card no hover e o contorno do foco, que a rolagem recortaria. */
+    margin: -0.75rem -0.35rem;
+    padding: 0.75rem 0.35rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 0.35rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .agora[data-quantas='1'] {
+    --_por-linha: 1;
+  }
+
+  .atual {
+    gap: 0;
+    max-width: none;
+    padding: 0;
+    scroll-snap-align: start;
+  }
+
+  .atual__capa {
+    display: block;
+    width: 100%;
+    height: 9.5rem;
+    border-radius: calc(var(--raio-l) - 1px) calc(var(--raio-l) - 1px) 0 0;
+    object-fit: cover;
+  }
+
+  .atual__corpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--espaco-2xs);
+    padding: var(--espaco-s);
+  }
+
+  .card a.atual__titulo {
+    /* Empurra data e ação para a base: alinhadas entre os cards, com títulos de tamanhos diferentes. */
+    margin-block-end: auto;
     color: var(--_texto);
     font-size: var(--passo-1);
     font-weight: var(--peso-titulo);
+    line-height: 1.3;
     text-decoration: none;
   }
 
-  .faixa__acao {
-    margin-inline-start: auto;
+  .atual__data {
+    color: var(--_texto-suave);
+    font-size: var(--passo--1);
+  }
+
+  .card .atual__botao:not(.botao--contorno, .botao--mono) {
+    align-self: stretch;
+  }
+
+  .atual__ver {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem; /* mesma altura do botão, para as linhas baterem */
     color: var(--_link);
     font-weight: var(--peso-negrito);
   }
 
-  /* O link cobre a faixa ou o card inteiro. */
-  .faixa__titulo::after,
+  @media (width >= 40rem) {
+    .agora:not([data-quantas='1']) {
+      --_por-linha: 2;
+    }
+
+    .agora[data-quantas='2'] .atual__capa {
+      height: clamp(9.5rem, 20vw, 15rem);
+    }
+
+    .agora[data-quantas='1'] .atual {
+      flex-direction: row;
+    }
+
+    .agora[data-quantas='1'] .atual__capa {
+      width: clamp(14rem, 32%, 22rem);
+      height: auto;
+      min-height: 11rem;
+      border-radius: calc(var(--raio-l) - 1px) 0 0 calc(var(--raio-l) - 1px);
+    }
+
+    .agora[data-quantas='1'] .atual__corpo {
+      justify-content: center;
+      padding: var(--espaco-m);
+    }
+
+    .agora[data-quantas='1'] .atual__titulo {
+      margin-block-end: 0;
+      font-size: var(--passo-2);
+    }
+
+    .agora[data-quantas='1'] .atual__botao {
+      align-self: flex-start;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .agora[data-quantas='3'] {
+      --_por-linha: 3;
+    }
+
+    .agora[data-quantas='4'] {
+      --_por-linha: 4;
+    }
+  }
+
+  /* ---- Modo "todas": cards baixos, com o texto sobre a capa e o véu das peças de /eixos ---- */
+  .turmas[data-modo='todas'] .agora {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    overflow: visible;
+  }
+
+  .turmas[data-modo='todas'] .atual {
+    min-height: 10.75rem;
+    border: 0;
+    background: var(--peca-veu);
+  }
+
+  .turmas[data-modo='todas'] .atual__capa {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    border-radius: inherit;
+  }
+
+  /* Véu medido a partir da base: até 5,5rem (três linhas de título e a data), quase opaco, para o
+   * contraste do texto não depender da foto. */
+  .turmas[data-modo='todas'] .atual__corpo {
+    position: relative;
+    justify-content: flex-start;
+    gap: 0.2rem;
+    padding: 0.85rem;
+    border-radius: inherit;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--peca-veu) 97%, transparent) 0,
+      color-mix(in srgb, var(--peca-veu) 88%, transparent) 5.5rem,
+      color-mix(in srgb, var(--peca-veu) 12%, transparent) 100%
+    );
+  }
+
+  .turmas[data-modo='todas'] .atual__titulo {
+    margin-block: auto 0;
+    padding-block-start: var(--espaco-s);
+    color: var(--peca-texto);
+    font-size: var(--passo-0);
+    line-height: 1.25;
+  }
+
+  .turmas[data-modo='todas'] .atual__data {
+    color: var(--peca-texto);
+  }
+
+  /* O card inteiro é o link; o botão era o que mais alongava o card. */
+  .turmas[data-modo='todas'] :is(.atual__botao, .atual__ver) {
+    display: none;
+  }
+
+  /* ---- Modo "lista": uma linha por turma, sem capa ---- */
+  .turmas[data-modo='lista'] .agora {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    overflow: clip;
+    border: 1px solid var(--card-padrao-borda);
+    border-radius: var(--raio-l);
+  }
+
+  .turmas[data-modo='lista'] .atual.atual.atual {
+    border-width: 0;
+    border-radius: 0;
+    box-shadow: none;
+    translate: none;
+  }
+
+  .turmas[data-modo='lista'] .atual.atual.atual + .atual {
+    border-block-start-width: 1px;
+  }
+
+  .turmas[data-modo='lista'] .atual__capa {
+    display: none;
+  }
+
+  .turmas[data-modo='lista'] .atual__titulo {
+    margin: 0;
+  }
+
+  .turmas[data-modo='lista'] .atual__titulo::after {
+    border-radius: 0;
+    outline-offset: -3px;
+  }
+
+  @media (width >= 48rem) {
+    .turmas[data-modo='lista'] .atual__corpo {
+      display: grid;
+      grid-template-columns: 11.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 var(--espaco-m);
+      padding: var(--espaco-xs) var(--espaco-m);
+    }
+
+    .turmas[data-modo='lista'] .atual__corpo > :global(.pilula) {
+      grid-row: span 2;
+      justify-self: start;
+    }
+
+    .turmas[data-modo='lista'] .atual__data {
+      grid-row: 2;
+      grid-column: 2;
+    }
+
+    .turmas[data-modo='lista'] :is(.atual__botao, .atual__ver) {
+      grid-row: 1 / span 2;
+      grid-column: 3;
+      align-self: center;
+    }
+  }
+
+  /* O link cobre o card ou a linha inteira. */
+  .atual__titulo::after,
   .evento__titulo a::after {
     content: '';
     position: absolute;
@@ -384,11 +796,11 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
     border-radius: var(--raio-l);
   }
 
-  :is(.faixa__titulo, .evento__titulo a):focus-visible {
+  :is(.atual__titulo, .evento__titulo a):focus-visible {
     outline: none;
   }
 
-  :is(.faixa__titulo, .evento__titulo a):focus-visible::after {
+  :is(.atual__titulo, .evento__titulo a):focus-visible::after {
     outline: 3px solid var(--cor-foco);
     outline-offset: 2px;
   }
