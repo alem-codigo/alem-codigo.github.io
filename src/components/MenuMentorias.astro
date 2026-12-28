@@ -21,7 +21,7 @@ const { destaque, proximas } = menuMentorias(
 
 {
   destaque && (
-    <div class="menu-mentorias" id="menu-mentorias">
+    <div class:list={['menu-mentorias', proximas.length === 1 && 'menu-mentorias--par']} id="menu-mentorias">
       <a class="menu-mentorias__destaque" href={caminhoMentoria(destaque.mentoria.entrada.id)}>
         {destaque.mentoria.capa ? (
           <Image class="menu-mentorias__capa" src={destaque.mentoria.capa} alt="" widths={[480, 960]} sizes="28rem" />
@@ -40,13 +40,26 @@ const { destaque, proximas } = menuMentorias(
         {proximas.map((p) => (
           <li>
             <a class="menu-mentorias__item" href={caminhoMentoria(p.mentoria.entrada.id)}>
-              <span class="menu-mentorias__item-titulo">{p.mentoria.titulo}</span>
-              <span class="menu-mentorias__item-data">
-                {p.status === 'inscricoes-abertas' || p.status === 'em-breve'
-                  ? textoInscricoesComAno(p.mentoria, p.status, hoje)
-                  : `Realização: ${formatarPeriodo(p.mentoria.realizacao.inicio, p.mentoria.realizacao.fim, hoje)}`}
+              {p.mentoria.capa ? (
+                <Image
+                  class="menu-mentorias__item-capa"
+                  src={p.mentoria.capa}
+                  alt=""
+                  widths={[240, 480, 960]}
+                  sizes={proximas.length === 1 ? '24rem' : '7rem'}
+                />
+              ) : (
+                <span class="menu-mentorias__item-capa capa-padrao" />
+              )}
+              <span class="menu-mentorias__item-texto">
+                <span class="menu-mentorias__item-titulo">{p.mentoria.titulo}</span>
+                <span class="menu-mentorias__item-data">
+                  {p.status === 'inscricoes-abertas' || p.status === 'em-breve'
+                    ? textoInscricoesComAno(p.mentoria, p.status, hoje)
+                    : `Realização: ${formatarPeriodo(p.mentoria.realizacao.inicio, p.mentoria.realizacao.fim, hoje)}`}
+                </span>
+                <StatusPilula status={p.status} />
               </span>
-              <StatusPilula status={p.status} />
             </a>
           </li>
         ))}
@@ -78,7 +91,7 @@ const { destaque, proximas } = menuMentorias(
   /* ---- Bloco grande: capa + texto ---- */
   .menu-mentorias__destaque {
     display: grid;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: 1fr auto;
     overflow: hidden;
     border: 1px solid var(--card-padrao-borda);
     border-radius: var(--raio-m);
@@ -89,7 +102,9 @@ const { destaque, proximas } = menuMentorias(
   .menu-mentorias__capa {
     display: block;
     width: 100%;
-    aspect-ratio: 2 / 1;
+    /* Cresce com o card quando a lista ao lado é mais alta. */
+    height: 0;
+    min-height: max(100%, 12.25rem);
     object-fit: cover;
   }
 
@@ -132,15 +147,30 @@ const { destaque, proximas } = menuMentorias(
 
   .menu-mentorias__item {
     display: grid;
-    align-content: center;
-    justify-items: start;
-    gap: 0.2rem;
+    grid-template-columns: 7rem 1fr;
+    overflow: hidden;
     height: 100%;
-    padding: var(--espaco-xs) var(--espaco-s);
     border: 1px solid var(--card-padrao-borda);
     border-radius: var(--raio-m);
     background: var(--card-padrao-fundo);
     transition: border-color var(--duracao) var(--curva);
+  }
+
+  /* A capa preenche a altura do card sem aumentá-lo: quem define a altura é o texto. */
+  .menu-mentorias__item-capa {
+    display: block;
+    width: 100%;
+    height: 0;
+    min-height: 100%;
+    object-fit: cover;
+  }
+
+  .menu-mentorias__item-texto {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    gap: 0.2rem;
+    padding: var(--espaco-xs) var(--espaco-s);
   }
 
   .menu-mentorias__item-titulo {
@@ -151,6 +181,42 @@ const { destaque, proximas } = menuMentorias(
   .menu-mentorias__item-data {
     color: var(--cor-texto-suave);
     font-size: var(--passo--1);
+  }
+
+  /* ---- Só duas mentorias: cards iguais, com as capas alinhadas ---- */
+  .menu-mentorias--par {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .menu-mentorias--par .menu-mentorias__destaque,
+  .menu-mentorias--par .menu-mentorias__item {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+
+  .menu-mentorias--par :is(.menu-mentorias__capa, .menu-mentorias__item-capa) {
+    height: 12.25rem;
+    min-height: 0;
+  }
+
+  .menu-mentorias--par .menu-mentorias__item-texto {
+    align-content: start;
+    gap: var(--espaco-3xs);
+    padding: var(--espaco-s);
+  }
+
+  .menu-mentorias--par .menu-mentorias__item-texto :global(.pilula) {
+    order: -1;
+  }
+
+  .menu-mentorias--par .menu-mentorias__item-titulo {
+    font-size: var(--passo-1);
+    font-weight: var(--peso-titulo);
+    line-height: 1.2;
+  }
+
+  .menu-mentorias--par .menu-mentorias__item-data {
+    font-weight: var(--peso-negrito);
   }
 
   .menu-mentorias__todas {
