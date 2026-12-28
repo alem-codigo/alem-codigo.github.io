@@ -1,0 +1,145 @@
+---
+/**
+ * Linha de cards que rola na horizontal: setas com o mouse (só enquanto houver o que rolar) e dedo
+ * no toque. Usada nas turmas atuais de /mentorias (D-44) e em "Conheça as mentorias" da home.
+ *
+ * O conteúdo é uma lista com `data-trilho`. Quem usa define, por CSS:
+ * - `--por-linha`: cards à vista (no celular, 1.15 deixa a ponta do próximo aparecer);
+ * - `--linha-espaco`: espaço entre os cards.
+ */
+interface Props {
+  rotuloAntes: string;
+  rotuloDepois: string;
+}
+
+const { rotuloAntes, rotuloDepois } = Astro.props;
+---
+
+<div class="linha" data-linha>
+  <button class="linha__seta linha__seta--antes" type="button" data-rolar="-1" aria-label={rotuloAntes} hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"></path></svg>
+  </button>
+  <button class="linha__seta linha__seta--depois" type="button" data-rolar="1" aria-label={rotuloDepois} hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"></path></svg>
+  </button>
+  <slot />
+</div>
+
+<script>
+  import { movimentoReduzido } from '../lib/acessibilidade';
+
+  for (const linha of document.querySelectorAll<HTMLElement>('[data-linha]')) {
+    const trilho = linha.querySelector<HTMLElement>('[data-trilho]');
+    if (!trilho) continue;
+    const setas = [...linha.querySelectorAll<HTMLButtonElement>('[data-rolar]')];
+
+    const atualizarSetas = () => {
+      const fim = trilho.scrollWidth - trilho.clientWidth;
+      const esconder = (s: HTMLButtonElement) =>
+        s.dataset.rolar === '1' ? trilho.scrollLeft >= fim - 8 : trilho.scrollLeft <= 8;
+      const focada = setas.find((s) => s === document.activeElement);
+      for (const s of setas) s.hidden = esconder(s);
+      // A seta usada some no fim da linha: o foco passa para a outra, em vez de se perder.
+      if (focada?.hidden) setas.find((s) => !s.hidden)?.focus({ preventScroll: true });
+    };
+
+    for (const seta of setas) {
+      seta.addEventListener('click', () => {
+        trilho.scrollBy({
+          left: Number(seta.dataset.rolar) * trilho.clientWidth * 0.9,
+          behavior: movimentoReduzido() ? 'auto' : 'smooth',
+        });
+      });
+    }
+    trilho.addEventListener('scroll', atualizarSetas, { passive: true });
+    new ResizeObserver(atualizarSetas).observe(trilho);
+  }
+</script>
+
+<style>
+  .linha {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+  }
+
+  .linha > :global([data-trilho]) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - (var(--por-linha, 1.15) - 1) * var(--linha-espaco, var(--espaco-s))) / var(--por-linha, 1.15));
+    column-gap: var(--linha-espaco, var(--espaco-s));
+    /* Folga para a sombra, a subida do card no hover e o contorno do foco, que a rolagem recortaria. */
+    margin: -0.75rem -0.35rem -1.5rem;
+    padding: 0.75rem 0.35rem 1.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 0.35rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .linha > :global([data-trilho] > *) {
+    max-width: none;
+    scroll-snap-align: start;
+  }
+
+  .linha__seta {
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 2px solid var(--card-padrao-fundo);
+    border-radius: 50%;
+    background: var(--botao-fundo);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+    color: var(--botao-texto);
+    cursor: pointer;
+    translate: 0 -50%;
+  }
+
+  .linha__seta svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .linha__seta[hidden] {
+    display: none;
+  }
+
+  /* No meio do card, com pouco mais da metade para fora: fica na margem interna, sem cobrir o texto. */
+  .linha__seta--antes {
+    inset-inline-start: -1.65rem;
+  }
+
+  .linha__seta--depois {
+    inset-inline-end: -1.65rem;
+  }
+
+  /* Janela estreita: a margem da página não comporta a seta para fora. */
+  @media (width < 48rem) {
+    .linha__seta--antes {
+      inset-inline-start: -0.75rem;
+    }
+
+    .linha__seta--depois {
+      inset-inline-end: -0.75rem;
+    }
+  }
+
+  /* No toque, a linha rola com o dedo. */
+  @media (hover: none) {
+    .linha__seta {
+      display: none;
+    }
+  }
+</style>

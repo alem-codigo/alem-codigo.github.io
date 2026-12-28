@@ -141,7 +141,8 @@ const mentorias = defineCollection({
             logo: image(),
             /** Versão para o tema escuro, o padrão do site (Q-11). */
             logoEscura: opcional(image()),
-            url: urlHttps,
+            /** Sem o site, a logo aparece sem link. */
+            url: opcional(urlHttps),
             /** A empresa autorizou aparecer na página /parcerias/ (D-36). */
             exibirEmParcerias: z.preprocess((v) => v ?? false, z.boolean()),
           }),

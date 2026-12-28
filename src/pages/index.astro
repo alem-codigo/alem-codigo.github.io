@@ -4,6 +4,7 @@ import CenaMontanha from '../components/CenaMontanha.astro';
 import ComoFunciona from '../components/ComoFunciona.astro';
 import FaixaLive from '../components/FaixaLive.astro';
 import Hero from '../components/Hero.astro';
+import LinhaRolavel from '../components/LinhaRolavel.astro';
 import MentoriaCard from '../components/MentoriaCard.astro';
 import SecaoEixos from '../components/SecaoEixos.astro';
 import Base from '../layouts/Base.astro';
@@ -13,7 +14,7 @@ import { PORTAL_CLASSROOM } from '../lib/site';
 
 const hoje = hojeEmSaoPaulo();
 const mentorias = await getCollection('mentorias');
-// "Conheça as mentorias": até 3 cards, só inscrições abertas e as próximas (em breve).
+// "Conheça as mentorias": só inscrições abertas e as próximas (em breve), 3 à vista; o resto rola.
 // Sem nenhuma, a seção inteira some.
 const destaques = vitrineHome(
   mentorias.map((entrada) => ({ ...entrada.data, entrada })),
@@ -39,13 +40,15 @@ const linkInscricoes = destaques.some((d) => d.status === 'inscricoes-abertas') 
           </div>
         </header>
 
-        <ul class="grade mentorias__lista" role="list">
-          {destaques.map(({ mentoria, status }) => (
-            <li>
-              <MentoriaCard mentoria={mentoria.entrada} status={status} hoje={hoje} />
-            </li>
-          ))}
-        </ul>
+        <LinhaRolavel rotuloAntes="Mentorias anteriores" rotuloDepois="Próximas mentorias">
+          <ul class="mentorias__lista" role="list" data-trilho data-unica={destaques.length === 1 ? '' : undefined}>
+            {destaques.map(({ mentoria, status }) => (
+              <li>
+                <MentoriaCard mentoria={mentoria.entrada} status={status} hoje={hoje} />
+              </li>
+            ))}
+          </ul>
+        </LinhaRolavel>
 
         <p>
           <a class="link-seta" href="/mentorias/">
@@ -129,17 +132,61 @@ const linkInscricoes = destaques.some((d) => d.status === 'inscricoes-abertas') 
 </Base>
 
 <style>
+  /* Lado a lado, 3 à vista (2 no tablet; no celular, a ponta do próximo mostra que a linha rola). */
   .mentorias {
     --pilha-espaco: var(--espaco-l);
+    --linha-espaco: var(--espaco-m);
+    --por-linha: 1.15;
   }
 
-  /* Lado a lado, no máximo 3 por linha. */
+  .mentorias:has([data-unica]) {
+    --por-linha: 1;
+  }
+
+  /* Linhas comuns a todos os cards (capa, pílulas, título, dados, rodapé): tudo alinhado, mesmo
+   * com selos em duas linhas ou título curto. */
   .mentorias__lista {
-    --grade-min: max(18rem, calc((100% - 2 * var(--espaco-m)) / 3));
+    grid-template-rows: repeat(4, auto) 1fr;
   }
 
-  .mentorias__lista > li {
+  .mentorias__lista > li,
+  .mentorias__lista :global(.mentoria),
+  .mentorias__lista :global(.mentoria__corpo) {
     display: grid;
+    grid-row: 1 / -1;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mentorias__lista :global(.mentoria__corpo) {
+    grid-row: 2 / -1;
+  }
+
+  .mentorias__lista :global(.mentoria__pilulas) {
+    align-content: start;
+  }
+
+  .mentorias__lista :global(.mentoria__titulo) {
+    align-self: start;
+    min-height: 0;
+  }
+
+  .mentorias__lista :global(.mentoria__rodape) {
+    align-self: end;
+  }
+
+  @media (width >= 48rem) {
+    .mentorias,
+    .mentorias:has([data-unica]) {
+      --por-linha: 2;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .mentorias,
+    .mentorias:has([data-unica]) {
+      --por-linha: 3;
+    }
   }
 
   /* Privacidade e chamada final lado a lado, com a mesma altura; um embaixo do outro no celular. */

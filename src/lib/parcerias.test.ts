@@ -25,7 +25,7 @@ describe('parceriasDoCadastro', () => {
     expect(parceriasDoCadastro([mentoria('M26-01', '2026-03-01')])).toEqual([]);
   });
 
-  it('agrupa pelo nome normalizado e usa nome, logo e site da mentoria mais recente', () => {
+  it('agrupa pelo nome normalizado e usa nome e logo da mentoria mais recente', () => {
     const [p, ...resto] = parceriasDoCadastro([
       mentoria('M26-01', '2026-03-01', { parceiro: tcs('antiga.svg', 'tcs ') }),
       mentoria('M26-04', '2026-05-11', { parceiro: tcs('nova.svg', 'TCS') }),
@@ -33,6 +33,17 @@ describe('parceriasDoCadastro', () => {
     expect(resto).toEqual([]);
     expect(p).toMatchObject({ slug: 'tcs', nome: 'TCS', logo: 'nova.svg' });
     expect(p!.mentorias.map((m) => m.codigo)).toEqual(['M26-04', 'M26-01']);
+  });
+
+  it('usa o site mais recente informado, e fica sem site quando nenhuma informou', () => {
+    const semSite = { ...tcs(), url: undefined };
+    const [comSite] = parceriasDoCadastro([
+      mentoria('M26-04', '2026-05-11', { parceiro: tcs() }),
+      mentoria('M27-04', '2027-03-01', { parceiro: semSite }),
+    ]);
+    expect(comSite!.url).toBe('https://tcs.example/');
+    const [nenhum] = parceriasDoCadastro([mentoria('M27-04', '2027-03-01', { parceiro: semSite })]);
+    expect(nenhum!.url).toBeUndefined();
   });
 
   it('ordena as parcerias pela mentoria mais recente', () => {

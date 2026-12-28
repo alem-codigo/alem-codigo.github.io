@@ -233,10 +233,16 @@ const PERGUNTAS = [
               ].filter((n) => n !== false);
               return (
                 <li class="card realizada">
-                  <a class="realizada__logo" href={p.url} target="_blank" rel="noopener">
-                    <LogoParceiro logo={p.logo} logoEscura={p.logoEscura} alt={`${p.nome} (site da empresa)`} altura={96} />
-                    <span class="visualmente-oculto">(abre em nova aba)</span>
-                  </a>
+                  {p.url ? (
+                    <a class="realizada__logo" href={p.url} target="_blank" rel="noopener">
+                      <LogoParceiro logo={p.logo} logoEscura={p.logoEscura} alt={`${p.nome} (site da empresa)`} altura={96} />
+                      <span class="visualmente-oculto">(abre em nova aba)</span>
+                    </a>
+                  ) : (
+                    <span class="realizada__logo">
+                      <LogoParceiro logo={p.logo} logoEscura={p.logoEscura} alt="" altura={96} />
+                    </span>
+                  )}
                   <div class="realizada__texto">
                     <h3>{p.nome}</h3>
                     {(numeros.length > 0 || p.avaliacao) && (

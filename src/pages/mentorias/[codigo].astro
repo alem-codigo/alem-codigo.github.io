@@ -291,10 +291,16 @@ const depoimentos = r?.depoimentos ?? [];
         m.parceiro && (
           <section class="card bento__bloco bento__parceiro" aria-labelledby="parceiro">
             <h2 id="parceiro">Em parceria com</h2>
-            <a href={m.parceiro.url} target="_blank" rel="noopener">
-              <LogoParceiro logo={m.parceiro.logo} logoEscura={m.parceiro.logoEscura} alt={m.parceiro.nome} altura={96} />
-              <span class="visualmente-oculto">(abre em nova aba)</span>
-            </a>
+            {m.parceiro.url ? (
+              <a href={m.parceiro.url} target="_blank" rel="noopener">
+                <LogoParceiro logo={m.parceiro.logo} logoEscura={m.parceiro.logoEscura} alt={m.parceiro.nome} altura={96} />
+                <span class="visualmente-oculto">(abre em nova aba)</span>
+              </a>
+            ) : (
+              <div>
+                <LogoParceiro logo={m.parceiro.logo} logoEscura={m.parceiro.logoEscura} alt={m.parceiro.nome} altura={96} />
+              </div>
+            )}
           </section>
         )
       }

@@ -10,7 +10,7 @@ export interface MentoriaDeParceria<L> {
   codigo: string;
   titulo: string;
   realizacao: { inicio: string; fim: string };
-  parceiro?: { nome: string; logo: L; logoEscura?: L; url: string; exibirEmParcerias: boolean };
+  parceiro?: { nome: string; logo: L; logoEscura?: L; url?: string; exibirEmParcerias: boolean };
   resultado?: ResultadoTurma;
 }
 
@@ -18,7 +18,8 @@ export interface Parceria<L> {
   /** Valor do filtro da listagem (`/mentorias/?parceria=<slug>`). */
   slug: string;
   nome: string;
-  url: string;
+  /** Sem o site, a logo aparece sem link. */
+  url?: string;
   logo: L;
   logoEscura?: L;
   /** Da mais recente para a mais antiga (pelo início da realização). */
@@ -37,8 +38,8 @@ const somar = (valores: (number | undefined)[]): number | undefined => {
 
 /**
  * Agrupa as mentorias com parceiro pela empresa. O nome é comparado sem acentos, caixa e espaços
- * (`slugParceiro`), para "TCS" e "tcs " virarem a mesma parceria; nome, logo e site vêm da
- * mentoria mais recente (o cadastro pode ter mudado). Parcerias da mais recente para a mais antiga.
+ * (`slugParceiro`), para "TCS" e "tcs " virarem a mesma parceria; nome e logo vêm da
+ * mentoria mais recente (o cadastro pode ter mudado); o site, da mais recente que o informou. Parcerias da mais recente para a mais antiga.
  *
  * Só entram as empresas que autorizaram aparecer na página: basta a marcação em uma mentoria da
  * empresa (D-36). Os números e a lista de mentorias continuam incluindo todas as turmas dela.
@@ -69,7 +70,7 @@ export function parceriasDoCadastro<L>(lista: readonly MentoriaDeParceria<L>[]):
     return {
       slug,
       nome: parceiro.nome.trim(),
-      url: parceiro.url,
+      url: ordenadas.find((m) => m.parceiro!.url)?.parceiro!.url,
       logo: parceiro.logo,
       logoEscura: parceiro.logoEscura,
       mentorias: ordenadas.map((m) => ({

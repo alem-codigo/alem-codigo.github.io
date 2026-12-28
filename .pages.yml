@@ -187,7 +187,7 @@ content:
       - name: parceiro
         label: Empresa parceira
         type: object
-        description: 'Só para mentorias em parceria. Nome, logo e site: preencha os três ou deixe os três vazios. A logo para o tema escuro e a autorização são opcionais.'
+        description: 'Só para mentorias em parceria. Nome e logo: preencha os dois ou deixe os dois vazios. O resto é opcional.'
         fields:
           - name: nome
             label: Nome da empresa
@@ -205,8 +205,9 @@ content:
             options:
               media: parceiros
           - name: url
-            label: Site
+            label: Site (opcional)
             type: string
+            description: 'Sem o site, a logo aparece sem link.'
             pattern:
               regex: '^(https://\S+)?$'
               message: Cole o link completo, começando com https://

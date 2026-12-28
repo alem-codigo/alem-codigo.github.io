@@ -13,6 +13,7 @@
  */
 import { getCollection, getEntries } from 'astro:content';
 import { Image } from 'astro:assets';
+import LinhaRolavel from '../../components/LinhaRolavel.astro';
 import AvisoTurma from '../../components/AvisoTurma.astro';
 import CabecalhoPagina from '../../components/CabecalhoPagina.astro';
 import Estrelas from '../../components/Estrelas.astro';
@@ -115,14 +116,8 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
               </fieldset>
             )}
           </div>
-          <div class="turmas__palco">
-          <button class="turmas__seta turmas__seta--antes" type="button" data-rolar="-1" aria-label="Turmas anteriores" hidden>
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" /></svg>
-          </button>
-          <button class="turmas__seta turmas__seta--depois" type="button" data-rolar="1" aria-label="Próximas turmas" hidden>
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg>
-          </button>
-          <ul class="agora" role="list" data-quantas={Math.min(ativas.length, 4)} data-lista-turmas>
+          <LinhaRolavel rotuloAntes="Turmas anteriores" rotuloDepois="Próximas turmas">
+          <ul class="agora" role="list" data-quantas={Math.min(ativas.length, 4)} data-trilho>
             {ativas.map(({ mentoria, status }) => (
               <li class="card card--brilho atual" data-variante={status === 'inscricoes-abertas' ? 'violeta' : undefined}>
                 {mentoria.capa ? (
@@ -149,7 +144,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
               </li>
             ))}
           </ul>
-          </div>
+          </LinhaRolavel>
         </section>
       )
     }
@@ -303,41 +298,12 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 </Base>
 
 <script>
-  import { movimentoReduzido } from '../../lib/acessibilidade';
-
-  // Turmas atuais: setas da linha (só enquanto houver o que rolar) e modos de visualização.
+  // Turmas atuais: modos de visualização (as setas da linha ficam em LinhaRolavel.astro).
   const turmas = document.querySelector<HTMLElement>('[data-turmas]');
-  if (turmas) {
-    const lista = turmas.querySelector<HTMLElement>('[data-lista-turmas]')!;
-    const setas = [...turmas.querySelectorAll<HTMLButtonElement>('[data-rolar]')];
-
-    const atualizarSetas = () => {
-      const fim = lista.scrollWidth - lista.clientWidth;
-      const esconder = (s: HTMLButtonElement) =>
-        s.dataset.rolar === '1' ? lista.scrollLeft >= fim - 8 : lista.scrollLeft <= 8;
-      const focada = setas.find((s) => s === document.activeElement);
-      for (const s of setas) s.hidden = esconder(s);
-      // A seta usada some no fim da linha: o foco passa para a outra, em vez de se perder.
-      if (focada?.hidden) setas.find((s) => !s.hidden)?.focus({ preventScroll: true });
-    };
-
-    for (const seta of setas) {
-      seta.addEventListener('click', () => {
-        lista.scrollBy({
-          left: Number(seta.dataset.rolar) * lista.clientWidth * 0.9,
-          behavior: movimentoReduzido() ? 'auto' : 'smooth',
-        });
-      });
-    }
-    lista.addEventListener('scroll', atualizarSetas, { passive: true });
-    new ResizeObserver(atualizarSetas).observe(lista);
-
-    turmas.addEventListener('change', (e) => {
-      if (!(e.target instanceof HTMLInputElement) || e.target.name !== 'modo') return;
-      turmas.dataset.modo = e.target.value;
-      atualizarSetas();
-    });
-  }
+  turmas?.addEventListener('change', (e) => {
+    if (!(e.target instanceof HTMLInputElement) || e.target.name !== 'modo') return;
+    turmas.dataset.modo = e.target.value;
+  });
 </script>
 
 <script>
@@ -498,7 +464,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
     outline-offset: 2px;
   }
 
-  .turmas :is(.turmas__modo, .turmas__seta) svg {
+  .turmas__modo svg {
     width: 1.1rem;
     height: 1.1rem;
     fill: none;
@@ -508,69 +474,21 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
     stroke-linejoin: round;
   }
 
-  .turmas__palco {
-    position: relative;
-    min-width: 0;
+  .turmas {
+    --linha-espaco: var(--espaco-s);
   }
 
-  .turmas__seta {
-    position: absolute;
-    z-index: 3;
-    top: 4.75rem; /* meio da capa, para não cobrir o texto */
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    padding: 0;
-    border: 2px solid var(--card-padrao-fundo);
-    border-radius: 50%;
-    background: var(--botao-fundo);
-    box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
-    color: var(--botao-texto);
-    cursor: pointer;
-    translate: 0 -50%;
-  }
-
-  .turmas__seta[hidden],
-  .turmas:not([data-modo='linha']) .turmas__seta {
+  .turmas:not([data-modo='linha']) :global(.linha__seta) {
     display: none;
-  }
-
-  .turmas__seta--antes {
-    inset-inline-start: -0.9rem;
-  }
-
-  .turmas__seta--depois {
-    inset-inline-end: -0.9rem;
-  }
-
-  /* No toque, a linha rola com o dedo. */
-  @media (hover: none) {
-    .turmas__seta {
-      display: none;
-    }
   }
 
   /* ---- Modo "em linha" (padrão): até 4 à vista; com uma só, a capa vai para o lado ---- */
   .agora {
-    --_por-linha: 1.15; /* no celular, a ponta do próximo card mostra que a linha rola */
-
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: calc((100% - (var(--_por-linha) - 1) * var(--espaco-s)) / var(--_por-linha));
-    gap: var(--espaco-s);
-    /* Folga para a sombra, a subida do card no hover e o contorno do foco, que a rolagem recortaria. */
-    margin: -0.75rem -0.35rem;
-    padding: 0.75rem 0.35rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-padding-inline: 0.35rem;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
+    --por-linha: 1.15; /* no celular, a ponta do próximo card mostra que a linha rola */
   }
 
   .agora[data-quantas='1'] {
-    --_por-linha: 1;
+    --por-linha: 1;
   }
 
   .atual {
@@ -626,7 +544,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 
   @media (width >= 40rem) {
     .agora:not([data-quantas='1']) {
-      --_por-linha: 2;
+      --por-linha: 2;
     }
 
     .agora[data-quantas='2'] .atual__capa {
@@ -661,11 +579,11 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
 
   @media (width >= 64rem) {
     .agora[data-quantas='3'] {
-      --_por-linha: 3;
+      --por-linha: 3;
     }
 
     .agora[data-quantas='4'] {
-      --_por-linha: 4;
+      --por-linha: 4;
     }
   }
 
@@ -674,6 +592,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15.5rem), 1fr));
     grid-auto-flow: row;
     grid-auto-columns: auto;
+    row-gap: var(--espaco-s);
     overflow: visible;
   }
 
