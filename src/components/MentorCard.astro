@@ -6,6 +6,7 @@
  * (/mentores/#elaine), o "voltar" do navegador fecha e, sem JavaScript, o CSS abre com :target.
  */
 import type { CollectionEntry } from 'astro:content';
+import { mentorExterno } from '../lib/mentores';
 import MentorFoto from './MentorFoto.astro';
 import MentorRedes from './MentorRedes.astro';
 
@@ -19,7 +20,7 @@ const { mentor, mentorias } = Astro.props;
 const p = mentor.data;
 ---
 
-<div class="card card--brilho mentor-card">
+<div class="card card--brilho mentor-card" data-externo={mentorExterno(p) ? '' : undefined}>
   <div class="mentor-card__topo">
     <MentorFoto foto={p.foto} />
     <div class="mentor-card__texto">
@@ -53,6 +54,12 @@ const p = mentor.data;
     gap: var(--espaco-xs);
     padding: var(--espaco-s);
     padding-block-end: var(--espaco-2xs);
+  }
+
+  /* Mentor externo: azul no lugar da ameixa (cargo e redes). */
+  .mentor-card[data-externo] {
+    --mentor-destaque: var(--mentor-externo);
+    --mentor-destaque-fundo: var(--mentor-externo-fundo);
   }
 
   .mentor-card__topo {

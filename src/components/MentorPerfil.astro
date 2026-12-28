@@ -1,10 +1,12 @@
 ---
 /**
- * Perfil do mentor na página da mentoria: foto redonda, nome, cargo | empresa (destaque do mentor:
- * ameixa no claro, azul no escuro), bio e ícones das redes cadastradas.
- * Em /mentores, o card compacto é o MentorCard e o perfil completo abre no MentorDetalhes.
+ * Mentor na página da mentoria, compacto: foto, nome, cargo | empresa (destaque do mentor: ameixa no
+ * claro, azul no escuro; externo, azul nos dois), redes e "Ver mais", que abre o MentorDetalhes de
+ * mesmo id na própria página. Com mouse e espaço, duas linhas: redes e "Ver mais" à direita. No toque
+ * ou em bloco estreito, eles descem para baixo do cargo, com alvos de 44px de altura.
  */
 import type { CollectionEntry } from 'astro:content';
+import { mentorExterno } from '../lib/mentores';
 import MentorFoto from './MentorFoto.astro';
 import MentorRedes from './MentorRedes.astro';
 
@@ -16,43 +18,124 @@ const { mentor } = Astro.props;
 const p = mentor.data;
 ---
 
-<div class="mentor">
-  <MentorFoto foto={p.foto} />
-  <div class="mentor__texto">
-    <h3 class="mentor__nome">{p.nome}</h3>
-    <p class="mentor__cargo">{[p.cargo, p.empresa].filter(Boolean).join(' | ')}</p>
-    <p class="mentor__bio">{p.bio}</p>
-    <MentorRedes mentor={mentor} />
+<div class="mentor-linha">
+  <div class="mentor" data-externo={mentorExterno(p) ? '' : undefined}>
+    <MentorFoto foto={p.foto} />
+    <div class="mentor__texto">
+      <h3 class="mentor__nome">{p.nome}</h3>
+      <p class="mentor__cargo">{[p.cargo, p.empresa].filter(Boolean).join(' | ')}</p>
+    </div>
+    <div class="mentor__acoes">
+      <MentorRedes mentor={mentor} />
+      <a class="mentor__mais" href={`#${mentor.id}`} aria-haspopup="dialog">
+        Ver mais<span class="visualmente-oculto"> sobre {p.nome}</span>
+      </a>
+    </div>
   </div>
 </div>
 
 <style>
+  /* A disposição depende da largura do bloco, não da janela. */
+  .mentor-linha {
+    container-type: inline-size;
+  }
+
   .mentor {
+    --foto-lado: 3rem;
+    --rede-largura: 2.25rem;
+    --redes-vao: 0px;
+    --redes-recuo: -0.55rem;
+
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: var(--espaco-s);
-    align-items: start;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 var(--espaco-xs);
+    align-items: center;
+  }
+
+  /* Mentor externo: azul no lugar da ameixa (cargo e redes). */
+  .mentor[data-externo] {
+    --mentor-destaque: var(--mentor-externo);
+    --mentor-destaque-fundo: var(--mentor-externo-fundo);
   }
 
   .mentor__texto {
     display: grid;
-    gap: var(--espaco-3xs);
     min-width: 0;
   }
 
   .mentor__nome {
     font-size: var(--passo-1);
     font-weight: var(--peso-negrito);
+    line-height: 1.25;
   }
 
   .mentor__texto p {
     max-width: none;
   }
 
-  /* Cargo e empresa no destaque do mentor: ameixa no claro, azul no escuro (tokens.css). */
   .mentor__cargo {
     color: var(--mentor-destaque);
-    font-weight: 600;
     font-size: var(--passo--1);
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .mentor__acoes {
+    grid-column: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block: -0.4rem -0.6rem; /* a área de toque passa do desenho; não vira espaço vazio */
+  }
+
+  /* Celular bem estreito: a linha das redes começa embaixo da foto. */
+  @container (width < 16rem) {
+    .mentor__acoes {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .mentor__mais {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-size: var(--passo--1);
+    font-weight: var(--peso-negrito);
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .mentor {
+      --rede-largura: 1.75rem;
+      --rede-altura: 1.625rem;
+      --redes-recuo: -0.3rem;
+    }
+
+    .mentor__acoes {
+      margin-block: 0;
+    }
+
+    .mentor__mais {
+      min-height: 1.5rem;
+    }
+
+    @container (width >= 24rem) {
+      .mentor {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+      }
+
+      .mentor__acoes {
+        --redes-recuo: 0;
+
+        grid-column: auto;
+        flex-direction: column;
+        align-items: flex-end;
+        margin-inline-end: -0.3rem;
+      }
+
+      .mentor__mais {
+        margin-inline-end: 0.3rem;
+      }
+    }
   }
 </style>

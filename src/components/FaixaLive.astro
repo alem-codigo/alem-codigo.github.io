@@ -1,0 +1,175 @@
+---
+/**
+ * Faixa da live de lançamento, no topo da home (dados em src/lib/live.ts). Antes: data e
+ * "Adicionar ao calendário"; durante: "Ao vivo agora"; no fim, some.
+ */
+import { LIVE, estadoLive, eventoLive } from '../lib/live';
+import AdicionarCalendario from './AdicionarCalendario.astro';
+
+const live = LIVE && estadoLive(LIVE) !== 'encerrada' ? LIVE : null;
+const dia = live?.inicio.slice(8, 10);
+const mes =
+  live &&
+  new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'America/Sao_Paulo' })
+    .format(new Date(live.inicio))
+    .replace('.', '');
+---
+
+{
+  live && (
+    <section class="faixa-live" aria-labelledby="live-titulo" data-live data-inicio={live.inicio} data-fim={live.fim}>
+      <div class="container faixa-live__conteudo">
+        <p class="faixa-live__data" aria-hidden="true">
+          <strong>{dia}</strong>
+          {mes}
+        </p>
+        <div class="faixa-live__texto">
+          <h2 id="live-titulo">
+            <span class="faixa-live__ao-vivo">Ao vivo agora</span>
+            {live.titulo}
+          </h2>
+          <p>
+            {live.quando}
+            {live.participacao && `. Participação especial: ${live.participacao}`}.
+            {!live.link && ' O link sai aqui em breve.'}
+          </p>
+        </div>
+        <div class="grupo faixa-live__acoes">
+          {live.link && (
+            <a class="botao" href={live.link} target="_blank" rel="noopener">
+              Assistir à live
+              <span class="visualmente-oculto">(abre em nova aba)</span>
+            </a>
+          )}
+          <div class="faixa-live__calendario">
+            <AdicionarCalendario
+              evento={eventoLive(live, Astro.site!.toString())}
+              ics="/live.ics"
+              arquivo="live-alem-do-codigo.ics"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<script>
+  import { estadoLive } from '../lib/live';
+
+  const faixa = document.querySelector<HTMLElement>('[data-live]');
+  if (faixa) {
+    const { inicio = '', fim = '' } = faixa.dataset;
+    const atualizar = () => {
+      const estado = estadoLive({ inicio, fim });
+      faixa.dataset.estado = estado;
+      faixa.hidden = estado === 'encerrada';
+    };
+    atualizar();
+    setInterval(atualizar, 30_000);
+  }
+</script>
+
+<style>
+  .faixa-live {
+    /* Acima da capa, para o menu do calendário abrir por cima dela. */
+    position: relative;
+    z-index: 2;
+    border-block-end: 1px solid var(--card-violeta-borda);
+    background: var(--card-violeta-fundo);
+    color: var(--card-violeta-texto);
+  }
+
+  .faixa-live[hidden] {
+    display: none;
+  }
+
+  .faixa-live__conteudo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--espaco-s) var(--espaco-m);
+    padding-block: var(--espaco-s);
+  }
+
+  .faixa-live__data {
+    display: grid;
+    flex: none;
+    justify-items: center;
+    align-content: center;
+    inline-size: 3.75rem;
+    block-size: 3.75rem;
+    border-radius: var(--raio-m);
+    background: #693d84;
+    color: #fff;
+    font-size: var(--passo--1);
+    font-weight: var(--peso-negrito);
+    line-height: 1.1;
+  }
+
+  .faixa-live__data strong {
+    font-size: var(--passo-2);
+    line-height: 1;
+  }
+
+  .faixa-live__texto {
+    flex: 1 1 22rem;
+  }
+
+  .faixa-live__texto h2 {
+    font-size: var(--passo-1);
+  }
+
+  .faixa-live__texto p {
+    max-width: none;
+    margin-block-start: var(--espaco-3xs);
+    color: var(--card-violeta-texto-suave);
+  }
+
+  .faixa-live__ao-vivo {
+    display: none;
+    margin-inline-end: 0.4em;
+    padding: 0.2em 0.6em;
+    border-radius: var(--raio-s);
+    background: #793670;
+    color: #fff;
+    font-size: var(--passo--1);
+    vertical-align: middle;
+  }
+
+  .faixa-live[data-estado='ao-vivo'] .faixa-live__ao-vivo {
+    display: inline-block;
+  }
+
+  .faixa-live[data-estado='ao-vivo'] .faixa-live__calendario {
+    display: none;
+  }
+
+  .faixa-live__calendario {
+    min-inline-size: 17rem;
+  }
+
+  /* O título do evento já está na faixa. */
+  .faixa-live__calendario :global(.calendario__evento) {
+    display: none;
+  }
+
+  @media (max-width: 47.99rem) {
+    .faixa-live__conteudo {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .faixa-live__texto {
+      flex: 1 1 0;
+      min-inline-size: 0;
+    }
+
+    .faixa-live__acoes,
+    .faixa-live__calendario,
+    .faixa-live__acoes > .botao {
+      inline-size: 100%;
+      min-inline-size: 0;
+    }
+  }
+</style>

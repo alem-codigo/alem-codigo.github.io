@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agruparParaHome, agruparPorAno, caminhoMentoria, dataDestaque, avaliacaoPublicavel, formatarInteiro, formatarNota, listagemMentorias, opcoesParceria, periodoCurto, slugParceiro, textoInscritos, destaquesHome, vitrineHome, menuMentorias, formatarData, formatarPeriodo, juntarLista, textoInscricoes } from './mentorias';
+import { agruparParaHome, agruparPorAno, caminhoMentoria, dataDestaque, avaliacaoPublicavel, formatarInteiro, formatarNota, listagemMentorias, mentoriasDoMentor, opcoesParceria, periodoCurto, slugParceiro, textoInscritos, destaquesHome, vitrineHome, menuMentorias, formatarData, formatarPeriodo, juntarLista, textoInscricoes } from './mentorias';
 import { STATUS_MENTORIA, VARIANTE_CARD, type Cronograma } from './status';
 
 const hoje = '2026-11-05';
@@ -289,5 +289,35 @@ describe('formatação de números', () => {
     expect(formatarInteiro(1200)).toBe('1.200');
     expect(formatarNota(4.7)).toBe('4,7');
     expect(formatarNota(5)).toBe('5,0');
+  });
+});
+
+describe('mentoriasDoMentor', () => {
+  const entrada = (id: string, inicio: string, fim: string, ...mentores: string[]) => ({
+    id,
+    data: {
+      inscricoes: { abertura: '2026-01-01', fechamento: '2026-01-10' },
+      realizacao: { inicio, fim },
+      mentores: mentores.map((m) => ({ id: m })),
+    },
+  });
+  const todas = [
+    entrada('antiga', '2026-02-01', '2026-02-28', 'ana'),
+    entrada('outra', '2026-02-01', '2026-03-10', 'bia'),
+    entrada('recente', '2026-04-01', '2026-04-30', 'bia', 'ana'),
+    entrada('atual', '2026-06-01', '2026-06-30', 'ana'),
+  ];
+
+  it('só as do mentor: atuais primeiro, depois da mais recente para a mais antiga', () => {
+    const lista = mentoriasDoMentor('ana', todas, '2026-06-15');
+    expect(lista.map((m) => [m.entrada.id, m.status])).toEqual([
+      ['atual', 'em-andamento'],
+      ['recente', 'encerrada'],
+      ['antiga', 'encerrada'],
+    ]);
+  });
+
+  it('mentor sem mentorias: lista vazia', () => {
+    expect(mentoriasDoMentor('caio', todas, '2026-06-15')).toEqual([]);
   });
 });

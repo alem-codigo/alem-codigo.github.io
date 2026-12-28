@@ -19,6 +19,7 @@ import LogoParceiro from '../../components/LogoParceiro.astro';
 import AvisoTurma from '../../components/AvisoTurma.astro';
 import Compartilhar from '../../components/Compartilhar.astro';
 import Estrelas from '../../components/Estrelas.astro';
+import MentorDetalhes from '../../components/MentorDetalhes.astro';
 import MentorPerfil from '../../components/MentorPerfil.astro';
 import PortalTurma from '../../components/PortalTurma.astro';
 import StatusPilula from '../../components/StatusPilula.astro';
@@ -36,6 +37,7 @@ import {
   formatarNota,
   formatarPeriodo,
   juntarLista,
+  mentoriasDoMentor,
 } from '../../lib/mentorias';
 import { calcularStatus, ROTULO_STATUS, VARIANTE_CARD } from '../../lib/status';
 
@@ -56,11 +58,12 @@ const hoje = hojeEmSaoPaulo();
 const status = calcularStatus(m, hoje);
 const variante = VARIANTE_CARD[status];
 const { Content } = await render(mentoria);
-const [eixos, mentores, selos, cursos] = await Promise.all([
+const [eixos, mentores, selos, cursos, todas] = await Promise.all([
   getEntries(m.eixos),
   getEntries(m.mentores),
   getEntries(m.selos),
   getEntries(m.cursos),
+  getCollection('mentorias'),
 ]);
 const textoCursos = cursos.some((c) => c.id === 'todos')
   ? 'Todos os cursos do Cluster de TI'
@@ -262,8 +265,9 @@ const depoimentos = r?.depoimentos ?? [];
         m.parceiro && (
           <section class="card bento__bloco bento__parceiro" aria-labelledby="parceiro">
             <h2 id="parceiro">Em parceria com</h2>
-            <a href={m.parceiro.url}>
+            <a href={m.parceiro.url} target="_blank" rel="noopener">
               <LogoParceiro logo={m.parceiro.logo} logoEscura={m.parceiro.logoEscura} alt={m.parceiro.nome} altura={96} />
+              <span class="visualmente-oculto">(abre em nova aba)</span>
             </a>
           </section>
         )
@@ -308,8 +312,9 @@ const depoimentos = r?.depoimentos ?? [];
       )
     }
   </article>
-</Base>
 
+  {mentores.map((p) => <MentorDetalhes mentor={p} mentorias={mentoriasDoMentor(p.id, todas, hoje)} />)}
+</Base>
 
 <style>
   .mentoria-pagina {
@@ -523,10 +528,11 @@ const depoimentos = r?.depoimentos ?? [];
     padding-inline-start: 1.25em;
   }
 
-  /* ---- Mentores: foto redonda e mini currículo ---- */
-  .mentoria-pagina__mentores {
-    display: grid;
-    gap: var(--espaco-m);
+  /* ---- Mentores: uma linha por pessoa, separadas por um traço ---- */
+  .mentoria-pagina__mentores > li + li {
+    margin-block-start: var(--espaco-xs);
+    padding-block-start: var(--espaco-xs);
+    border-block-start: 1px solid var(--_borda);
   }
 
   .bento__parceiro :global(img) {

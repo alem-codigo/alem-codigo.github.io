@@ -22,7 +22,14 @@ const ano = new Intl.DateTimeFormat('pt-BR', { year: 'numeric', timeZone: 'Ameri
           <ul role="list" class="pilha">
             {grupo.itens.map((item) => (
               <li>
-                <a href={item.href}>{item.rotulo}</a>
+                {item.href.startsWith('https://') ? (
+                  <a href={item.href} target="_blank" rel="noopener">
+                    {item.rotulo}
+                    <span class="visualmente-oculto">(abre em nova aba)</span>
+                  </a>
+                ) : (
+                  <a href={item.href}>{item.rotulo}</a>
+                )}
               </li>
             ))}
           </ul>

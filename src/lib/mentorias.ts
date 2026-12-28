@@ -241,3 +241,18 @@ export function juntarLista(itens: readonly string[]): string {
   if (itens.length <= 1) return itens.join('');
   return `${itens.slice(0, -1).join(', ')} e ${itens.at(-1)}`;
 }
+
+/** Mentorias de um mentor com o status do dia, na ordem da listagem (atuais e depois encerradas). */
+export function mentoriasDoMentor<T extends { data: Cronograma & { mentores: readonly { id: string }[] } }>(
+  mentorId: string,
+  mentorias: readonly T[],
+  hoje: string,
+): { entrada: T; status: StatusMentoria }[] {
+  const { ativas, encerradas } = listagemMentorias(
+    mentorias
+      .filter((m) => m.data.mentores.some((r) => r.id === mentorId))
+      .map((entrada) => ({ ...entrada.data, entrada })),
+    hoje,
+  );
+  return [...ativas, ...encerradas].map(({ mentoria, status }) => ({ entrada: mentoria.entrada, status }));
+}

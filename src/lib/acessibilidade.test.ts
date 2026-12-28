@@ -68,6 +68,7 @@ describe('alto contraste: WCAG AAA (7:1)', () => {
     ['--icone-cor', '--icone-fundo'],
     ['--selo-texto', '--selo-fundo'],
     ['--mentor-destaque', '--cor-fundo'],
+    ['--mentor-externo', '--cor-fundo'],
     ...['padrao', 'violeta', 'grafite'].flatMap((v) => [
       [`--card-${v}-texto`, `--card-${v}-fundo`],
       [`--card-${v}-texto-suave`, `--card-${v}-fundo`],

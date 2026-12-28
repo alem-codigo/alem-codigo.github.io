@@ -10,7 +10,7 @@ import MentorCard from '../../components/MentorCard.astro';
 import MentorDetalhes from '../../components/MentorDetalhes.astro';
 import Base from '../../layouts/Base.astro';
 import { hojeEmSaoPaulo } from '../../lib/datas';
-import { listagemMentorias } from '../../lib/mentorias';
+import { mentoriasDoMentor } from '../../lib/mentorias';
 
 const hoje = hojeEmSaoPaulo();
 const [mentores, mentorias] = await Promise.all([
@@ -20,16 +20,7 @@ const [mentores, mentorias] = await Promise.all([
 
 const ordenados = mentores
   .sort((a, b) => a.data.nome.localeCompare(b.data.nome, 'pt-BR'))
-  .map((mentor) => {
-    const { ativas, encerradas } = listagemMentorias(
-      mentorias
-        .filter((m) => m.data.mentores.some((r) => r.id === mentor.id))
-        .map((entrada) => ({ ...entrada.data, entrada })),
-      hoje,
-    );
-    const doMentor = [...ativas, ...encerradas].map(({ mentoria, status }) => ({ entrada: mentoria.entrada, status }));
-    return { mentor, mentorias: doMentor };
-  });
+  .map((mentor) => ({ mentor, mentorias: mentoriasDoMentor(mentor.id, mentorias, hoje) }));
 
 const SECOES = [
   {
@@ -78,47 +69,6 @@ const SECOES = [
   {ordenados.map((m) => <MentorDetalhes {...m} />)}
 </Base>
 
-<script>
-  // A âncora é a fonte da verdade: o clique no card muda o endereço (#id) e o hashchange abre o
-  // diálogo. Assim o link do perfil pode ser compartilhado e o "voltar" do navegador o fecha.
-  const dialogos = [...document.querySelectorAll<HTMLDialogElement>('dialog[data-mentor]')];
-
-  const sincronizar = () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    for (const d of dialogos) {
-      if (d.id === id && !d.open) d.showModal();
-      else if (d.id !== id && d.open) d.close();
-    }
-  };
-
-  for (const d of dialogos) {
-    // Fora da caixa (o fundo escurecido pertence ao próprio <dialog>) ou no botão de fechar.
-    d.addEventListener('click', (e) => {
-      const alvo = e.target as Element;
-      if (alvo !== d && !alvo.closest('[data-fechar]')) return;
-      e.preventDefault();
-      d.close();
-    });
-
-    const fechar = d.querySelector<HTMLElement>('[data-fechar]');
-    fechar?.addEventListener('keydown', (e) => {
-      if (e.key !== ' ') return;
-      e.preventDefault();
-      d.close();
-    });
-
-    // Fechado por Esc, botão ou fundo: tira a âncora sem rolar a página nem criar histórico. O foco
-    // volta ao card (a navegação por âncora o perde, então o <dialog> não o devolve sozinho).
-    d.addEventListener('close', () => {
-      document.querySelector<HTMLElement>(`a[href="#${CSS.escape(d.id)}"]`)?.focus({ preventScroll: true });
-      if (location.hash.slice(1) === d.id) history.replaceState(null, '', location.pathname + location.search);
-    });
-  }
-
-  addEventListener('hashchange', sincronizar);
-  sincronizar();
-</script>
-
 <style>
   .mentores-pagina {
     display: grid;
@@ -161,12 +111,5 @@ const SECOES = [
 
   .mentores-pagina__lista > li {
     max-width: none;
-  }
-
-  /* No toque, a página não rola por trás do diálogo (com mouse, tirar a barra deslocaria a página). */
-  @media (hover: none) {
-    :global(html:has(dialog[data-mentor][open])) {
-      overflow: hidden;
-    }
   }
 </style>

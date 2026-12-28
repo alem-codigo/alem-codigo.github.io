@@ -2,6 +2,7 @@
 import { getCollection } from 'astro:content';
 import CenaMontanha from '../components/CenaMontanha.astro';
 import ComoFunciona from '../components/ComoFunciona.astro';
+import FaixaLive from '../components/FaixaLive.astro';
 import Hero from '../components/Hero.astro';
 import MentoriaCard from '../components/MentoriaCard.astro';
 import SecaoEixos from '../components/SecaoEixos.astro';
@@ -24,6 +25,7 @@ const linkInscricoes = destaques.some((d) => d.status === 'inscricoes-abertas') 
 ---
 
 <Base>
+  <FaixaLive />
   <Hero linkInscricoes={linkInscricoes} />
 
   {

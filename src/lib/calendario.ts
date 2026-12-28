@@ -4,6 +4,7 @@
  * - em breve e inscrições abertas: o último dia de inscrição;
  * - inscrições encerradas e em andamento: o período da mentoria (início ao fim);
  * - encerrada: nenhum.
+ * A live de lançamento (src/lib/live.ts) usa `horario`, com hora de início e fim.
  * Funções puras (testadas com Vitest); o .ics é gerado no build em /mentorias/<id>.ics.
  */
 import type { Cronograma, StatusMentoria } from './status';
@@ -17,6 +18,8 @@ export interface EventoCalendario {
   inicio: string;
   /** Último dia, inclusive, `YYYY-MM-DD`. */
   fim: string;
+  /** Instantes ISO 8601 de um evento com hora marcada. Sem ele, o evento é de dia inteiro. */
+  horario?: { inicio: string; fim: string };
 }
 
 interface DadosMentoria extends Cronograma {
@@ -61,6 +64,9 @@ export function diaSeguinte(data: string): string {
 
 const compacta = (data: string) => data.replaceAll('-', '');
 
+/** Instante em UTC no formato básico dos calendários (`20270118T220000Z`). */
+const instanteUtc = (iso: string | Date) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+
 /** Links dos calendários na web. O fim de eventos de dia inteiro é exclusivo (dia seguinte). */
 export function linksCalendario(e: EventoCalendario): { google: string; outlookPessoal: string; outlookEmpresa: string } {
   const fimExclusivo = diaSeguinte(e.fim);
@@ -68,7 +74,9 @@ export function linksCalendario(e: EventoCalendario): { google: string; outlookP
   google.search = new URLSearchParams({
     action: 'TEMPLATE',
     text: e.titulo,
-    dates: `${compacta(e.inicio)}/${compacta(fimExclusivo)}`,
+    dates: e.horario
+      ? `${instanteUtc(e.horario.inicio)}/${instanteUtc(e.horario.fim)}`
+      : `${compacta(e.inicio)}/${compacta(fimExclusivo)}`,
     details: e.descricao,
   }).toString();
 
@@ -79,9 +87,9 @@ export function linksCalendario(e: EventoCalendario): { google: string; outlookP
       rru: 'addevent',
       subject: e.titulo,
       body: e.descricao,
-      startdt: e.inicio,
-      enddt: fimExclusivo,
-      allday: 'true',
+      ...(e.horario
+        ? { startdt: new Date(e.horario.inicio).toISOString(), enddt: new Date(e.horario.fim).toISOString() }
+        : { startdt: e.inicio, enddt: fimExclusivo, allday: 'true' }),
     }).toString();
     return u.toString();
   };
@@ -96,7 +104,6 @@ export function linksCalendario(e: EventoCalendario): { google: string; outlookP
 /** Texto do .ics (RFC 5545): escapa `\ ; , quebras` e dobra linhas em 75 octetos. */
 export function gerarIcs(e: EventoCalendario, agora: Date = new Date()): string {
   const escapar = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
-  const carimbo = agora.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const linhas = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -105,12 +112,14 @@ export function gerarIcs(e: EventoCalendario, agora: Date = new Date()): string 
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${e.uid}`,
-    `DTSTAMP:${carimbo}`,
-    `DTSTART;VALUE=DATE:${compacta(e.inicio)}`,
-    `DTEND;VALUE=DATE:${compacta(diaSeguinte(e.fim))}`,
+    `DTSTAMP:${instanteUtc(agora)}`,
+    ...(e.horario
+      ? [`DTSTART:${instanteUtc(e.horario.inicio)}`, `DTEND:${instanteUtc(e.horario.fim)}`]
+      : [`DTSTART;VALUE=DATE:${compacta(e.inicio)}`, `DTEND;VALUE=DATE:${compacta(diaSeguinte(e.fim))}`]),
     `SUMMARY:${escapar(e.titulo)}`,
     `DESCRIPTION:${escapar(e.descricao)}`,
-    'TRANSP:TRANSPARENT',
+    // Dia inteiro é só lembrete; com hora marcada, o horário fica reservado na agenda.
+    `TRANSP:${e.horario ? 'OPAQUE' : 'TRANSPARENT'}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ];
