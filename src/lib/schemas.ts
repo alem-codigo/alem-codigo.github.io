@@ -33,6 +33,31 @@ export const dataCalendario = z.preprocess(
     .refine(ehDataCalendario, 'Data inexistente no calendário'),
 );
 
+/** Horário `HH:MM`. Sem aspas, alguns leitores de YAML entendem `19:00` como 1140 (base 60). */
+const horario = z.preprocess(
+  (v) =>
+    typeof v === 'number' ? `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}` : v,
+  z.string().trim().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use o formato HH:MM, ex.: 19:00'),
+);
+
+/** Onde as lives são transmitidas (mesma lista do campo `local` no .pages.yml). */
+export const LOCAIS_LIVE = ['Teams', 'YouTube'] as const;
+
+/** Live aberta ao público, anunciada na faixa do topo da home (src/lib/live.ts). */
+export const live = z
+  .object({
+    titulo: texto,
+    data: dataCalendario,
+    inicio: horario,
+    fim: horario,
+    local: opcional(z.enum(LOCAIS_LIVE, 'Escolha Teams ou YouTube')),
+    participacao: opcional(texto),
+    link: opcional(urlHttps),
+    /** Desmarcada no painel, a caixa pode vir ausente: a live fica só no cadastro. */
+    publicar: z.preprocess((v) => v ?? false, z.boolean()),
+  })
+  .refine((l) => l.fim > l.inicio, { path: ['fim'], error: 'o fim da live precisa ser depois do início, no mesmo dia' });
+
 /**
  * Ex.: `M26-01`: "M", ano do início da realização com 2 dígitos, traço e sequência da mentoria
  * no ano, a partir de 01 (reinicia a cada ano). O ano é conferido por `validarCodigo`.

@@ -1,53 +1,92 @@
 ---
 /**
- * Faixa da live de lançamento, no topo da home (dados em src/lib/live.ts). Antes: data e
- * "Adicionar ao calendário"; durante: "Ao vivo agora"; no fim, some.
+ * Faixa das próximas lives, no topo da home (cadastro no painel, coleção `lives`; regras em
+ * src/lib/live.ts). Antes: data e "Adicionar ao calendário"; durante: "Ao vivo agora"; no fim, some.
+ * Com mais de uma, elas se alternam de baixo para cima. O giro para com o mouse em cima, com o foco
+ * do teclado, com o menu do calendário aberto, no botão de pausa (WCAG 2.2.2), com movimento
+ * reduzido e enquanto uma live está no ar (a faixa fica nela). Sem JavaScript, aparecem empilhadas.
  */
-import { LIVE, estadoLive, eventoLive } from '../lib/live';
+import { getCollection } from 'astro:content';
+import { eventoLive, proximasLives } from '../lib/live';
 import AdicionarCalendario from './AdicionarCalendario.astro';
 
-const live = LIVE && estadoLive(LIVE) !== 'encerrada' ? LIVE : null;
-const dia = live?.inicio.slice(8, 10);
-const mes =
-  live &&
-  new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'America/Sao_Paulo' })
-    .format(new Date(live.inicio))
-    .replace('.', '');
+const lives = proximasLives(await getCollection('lives'));
+
+/** Traçados do Lucide (ISC). */
+const ICONES = {
+  data: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z',
+  horario: 'M12 6v6l4 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
+  local: 'M20 10c0 5-5.500 10.200-7.400 11.800a1 1 0 0 1-1.200 0C9.500 20.200 4 15 4 10a8 8 0 0 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+};
 ---
 
 {
-  live && (
-    <section class="faixa-live" aria-labelledby="live-titulo" data-live data-inicio={live.inicio} data-fim={live.fim}>
+  lives.length > 0 && (
+    <section class="faixa-live" aria-label={lives.length > 1 ? 'Próximas lives' : 'Próxima live'} data-faixa-live>
       <div class="container faixa-live__conteudo">
-        <p class="faixa-live__data" aria-hidden="true">
-          <strong>{dia}</strong>
-          {mes}
-        </p>
-        <div class="faixa-live__texto">
-          <h2 id="live-titulo">
-            <span class="faixa-live__ao-vivo">Ao vivo agora</span>
-            {live.titulo}
-          </h2>
-          <p>
-            {live.quando}
-            {live.participacao && `. Participação especial: ${live.participacao}`}.
-            {!live.link && ' O link sai aqui em breve.'}
-          </p>
-        </div>
-        <div class="grupo faixa-live__acoes">
-          {live.link && (
-            <a class="botao" href={live.link} target="_blank" rel="noopener">
-              Assistir à live
-              <span class="visualmente-oculto">(abre em nova aba)</span>
-            </a>
-          )}
-          <div class="faixa-live__calendario">
-            <AdicionarCalendario
-              evento={eventoLive(live, Astro.site!.toString())}
-              ics="/live.ics"
-              arquivo="live-alem-do-codigo.ics"
-            />
-          </div>
+        <ul class="faixa-live__palco" role="list">
+          {lives.map((live) => (
+            <li class="faixa-live__item" data-inicio={live.inicio} data-fim={live.fim}>
+              <p class="faixa-live__data" aria-hidden="true">
+                <strong>{live.dia}</strong>
+                {live.mes}
+              </p>
+              <div class="faixa-live__texto">
+                <h2>
+                  <span class="faixa-live__ao-vivo">Ao vivo agora</span>
+                  {live.titulo}
+                </h2>
+                <ul class="faixa-live__dados" role="list">
+                  {[
+                    { icone: ICONES.data, rotulo: 'Data', valor: live.data },
+                    { icone: ICONES.horario, rotulo: 'Horário', valor: live.horario },
+                    { icone: ICONES.local, rotulo: 'Local', valor: live.local },
+                  ].map((d) => (
+                    <li>
+                      <svg aria-hidden="true" viewBox="0 0 24 24">
+                        <path d={d.icone} />
+                      </svg>
+                      <span>
+                        <span class="visualmente-oculto">{d.rotulo}: </span>
+                        {d.valor}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                {live.participacao && (
+                  <p>
+                    Participação especial: <strong>{live.participacao}</strong>
+                  </p>
+                )}
+              </div>
+              <div class="grupo faixa-live__acoes">
+                {live.link && (
+                  <a class="botao" href={live.link} target="_blank" rel="noopener">
+                    Assistir à live
+                    <span class="visualmente-oculto">(abre em nova aba)</span>
+                  </a>
+                )}
+                <div class="faixa-live__calendario">
+                  <AdicionarCalendario
+                    evento={eventoLive(live, Astro.site!.toString())}
+                    ics={`/lives/${live.id}.ics`}
+                    arquivo={`live-${live.id}.ics`}
+                  />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <div class="faixa-live__controles" data-controles hidden>
+          <button class="faixa-live__controle" type="button" data-pausar aria-pressed="false" aria-label="Pausar a troca de lives">
+            <svg class="faixa-live__pausar" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12" /></svg>
+            <svg class="faixa-live__retomar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.500-6.500Z" /></svg>
+          </button>
+          <span data-contagem />
+          <button class="faixa-live__controle" type="button" data-proxima aria-label="Próxima live da lista">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" /></svg>
+          </button>
         </div>
       </div>
     </section>
@@ -55,18 +94,92 @@ const mes =
 }
 
 <script>
-  import { estadoLive } from '../lib/live';
+  import { movimentoReduzido } from '../lib/acessibilidade';
+  import { estadoLive } from '../lib/estadoLive';
 
-  const faixa = document.querySelector<HTMLElement>('[data-live]');
+  /** Tempo de cada live na faixa e passo do relógio, em ms. */
+  const PERMANENCIA = 7000;
+  const PASSO = 500;
+
+  const faixa = document.querySelector<HTMLElement>('[data-faixa-live]');
   if (faixa) {
-    const { inicio = '', fim = '' } = faixa.dataset;
-    const atualizar = () => {
-      const estado = estadoLive({ inicio, fim });
-      faixa.dataset.estado = estado;
-      faixa.hidden = estado === 'encerrada';
+    const controles = faixa.querySelector<HTMLElement>('[data-controles]')!;
+    const botaoPausa = faixa.querySelector<HTMLButtonElement>('[data-pausar]')!;
+    let itens = [...faixa.querySelectorAll<HTMLElement>('.faixa-live__item')];
+    let atual = itens[0];
+    let decorrido = 0;
+    let fimDaTroca = 0;
+
+    const concluirTroca = () => {
+      clearTimeout(fimDaTroca);
+      delete faixa.dataset.trocando;
+      for (const item of itens) if (item !== atual) delete item.dataset.posicao;
     };
+
+    const mostrar = (proximo: HTMLElement, animar = true) => {
+      decorrido = 0;
+      if (proximo === atual && proximo.dataset.posicao === 'atual') return;
+      concluirTroca();
+      const anterior = atual;
+      atual = proximo;
+      if (animar) {
+        void faixa.offsetHeight; // aplica a posição de partida antes da transição
+        faixa.dataset.trocando = '';
+        if (anterior && anterior !== proximo) anterior.dataset.posicao = 'saindo';
+        fimDaTroca = window.setTimeout(concluirTroca, 650);
+      } else if (anterior) delete anterior.dataset.posicao;
+      proximo.dataset.posicao = 'atual';
+      contar();
+    };
+
+    const contar = () => {
+      faixa.querySelector('[data-contagem]')!.textContent = `${itens.indexOf(atual!) + 1}/${itens.length}`;
+    };
+
+    const seguinte = () => mostrar(itens[(itens.indexOf(atual!) + 1) % itens.length]!, !movimentoReduzido());
+
+    /** Situação de cada live: retira as encerradas e fica na que está no ar. */
+    const atualizar = () => {
+      let noAr: HTMLElement | undefined;
+      for (const item of itens) {
+        const { inicio = '', fim = '' } = item.dataset;
+        const estado = estadoLive({ inicio, fim });
+        if (estado === 'ao-vivo' && item.dataset.estado !== 'ao-vivo') noAr ??= item;
+        item.dataset.estado = estado;
+        item.hidden = estado === 'encerrada';
+      }
+      const restantes = itens.filter((i) => !i.hidden);
+      const mudou = restantes.length !== itens.length;
+      itens = restantes;
+      faixa.hidden = itens.length === 0;
+      if (faixa.hidden) return;
+      const giro = itens.length > 1;
+      faixa.toggleAttribute('data-giro', giro);
+      controles.hidden = !giro;
+      if (noAr || !atual || atual.hidden || !atual.dataset.posicao) mostrar(noAr ?? itens.find((i) => i === atual) ?? itens[0]!, false);
+      if (mudou) contar();
+    };
+
+    const parado = () =>
+      botaoPausa.ariaPressed === 'true' ||
+      document.hidden ||
+      movimentoReduzido() ||
+      atual?.dataset.estado === 'ao-vivo' ||
+      faixa.matches(':hover, :has(:focus-visible), :has(details[open])');
+
+    botaoPausa.addEventListener('click', () => {
+      botaoPausa.ariaPressed = String(botaoPausa.ariaPressed !== 'true');
+      decorrido = 0;
+    });
+    faixa.querySelector('[data-proxima]')!.addEventListener('click', seguinte);
+
     atualizar();
     setInterval(atualizar, 30_000);
+    setInterval(() => {
+      if (itens.length < 2) return;
+      decorrido = parado() ? 0 : decorrido + PASSO;
+      if (decorrido >= PERMANENCIA) seguinte();
+    }, PASSO);
   }
 </script>
 
@@ -80,16 +193,125 @@ const mes =
     color: var(--card-violeta-texto);
   }
 
+  /*
+   * Cores invertidas para destacar a faixa: escura no tema claro e clara no escuro. Basta trocar o
+   * color-scheme: os tokens usam light-dark(). No alto contraste, segue o restante do site.
+   */
+  :global(:root[data-tema='claro']) .faixa-live {
+    color-scheme: dark;
+  }
+
+  :global(:root[data-tema='escuro']:not([data-a11y~='contraste'])) .faixa-live {
+    color-scheme: light;
+  }
+
+  :global(:root:not([data-tema])) .faixa-live {
+    color-scheme: dark;
+
+    @media (prefers-color-scheme: dark) {
+      color-scheme: light;
+    }
+  }
+
   .faixa-live[hidden] {
     display: none;
   }
 
   .faixa-live__conteudo {
     display: flex;
+    align-items: center;
+    gap: var(--espaco-m);
+  }
+
+  .faixa-live__palco {
+    flex: 1;
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .faixa-live__item {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--espaco-s) var(--espaco-m);
+    max-width: none;
     padding-block: var(--espaco-s);
+  }
+
+  .faixa-live__item[hidden],
+  .faixa-live__controles[hidden] {
+    display: none;
+  }
+
+  /* ---- Giro (mais de uma live): todas no mesmo lugar; a que sai sobe e a nova entra por baixo ---- */
+  .faixa-live[data-giro] .faixa-live__item {
+    grid-area: 1 / 1;
+    visibility: hidden;
+    translate: 0 100%;
+  }
+
+  .faixa-live[data-giro] .faixa-live__item[data-posicao='atual'] {
+    visibility: visible;
+    translate: 0 0;
+  }
+
+  .faixa-live[data-giro] .faixa-live__item[data-posicao='saindo'] {
+    translate: 0 -100%;
+  }
+
+  /* Só recorta durante a troca: fora dela, o menu do calendário precisa passar da faixa. */
+  .faixa-live[data-trocando] {
+    overflow: clip;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .faixa-live[data-trocando] .faixa-live__item[data-posicao] {
+      transition:
+        translate 0.6s var(--curva),
+        visibility 0.6s;
+    }
+  }
+
+  .faixa-live__controles {
+    display: grid;
+    flex: none;
+    justify-items: center;
+    color: var(--card-violeta-texto-suave);
+    font-size: var(--passo--1);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+  }
+
+  .faixa-live__controle {
+    display: grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--raio-s);
+    background: none;
+    color: var(--card-violeta-link);
+    cursor: pointer;
+  }
+
+  .faixa-live__controle:hover {
+    background: var(--card-violeta-borda);
+  }
+
+  .faixa-live__controle svg {
+    inline-size: 1.15rem;
+    block-size: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .faixa-live__controle[aria-pressed='true'] .faixa-live__pausar,
+  .faixa-live__controle[aria-pressed='false'] .faixa-live__retomar {
+    display: none;
   }
 
   .faixa-live__data {
@@ -126,6 +348,36 @@ const mes =
     color: var(--card-violeta-texto-suave);
   }
 
+  .faixa-live__dados {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--espaco-s);
+    margin-block-start: var(--espaco-3xs);
+    color: var(--card-violeta-texto-suave);
+  }
+
+  .faixa-live__dados li {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    max-width: none;
+  }
+
+  .faixa-live__dados svg {
+    flex: none;
+    inline-size: 1.1em;
+    block-size: 1.1em;
+    fill: none;
+    stroke: var(--icone-cor);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .faixa-live__texto strong {
+    color: var(--card-violeta-texto);
+  }
+
   .faixa-live__ao-vivo {
     display: none;
     margin-inline-end: 0.4em;
@@ -137,11 +389,11 @@ const mes =
     vertical-align: middle;
   }
 
-  .faixa-live[data-estado='ao-vivo'] .faixa-live__ao-vivo {
+  .faixa-live__item[data-estado='ao-vivo'] .faixa-live__ao-vivo {
     display: inline-block;
   }
 
-  .faixa-live[data-estado='ao-vivo'] .faixa-live__calendario {
+  .faixa-live__item[data-estado='ao-vivo'] .faixa-live__calendario {
     display: none;
   }
 
@@ -156,8 +408,25 @@ const mes =
 
   @media (max-width: 47.99rem) {
     .faixa-live__conteudo {
-      flex-wrap: wrap;
+      display: grid;
+      gap: 0;
+    }
+
+    .faixa-live__item {
       align-items: flex-start;
+    }
+
+    .faixa-live__controles {
+      grid-auto-flow: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--espaco-xs);
+      margin-block: calc(-1 * var(--espaco-2xs)) var(--espaco-3xs);
+    }
+
+    .faixa-live__controle {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
     }
 
     .faixa-live__texto {

@@ -621,6 +621,76 @@ content:
         required: true
         description: "Texto curto, ex.: Exclusiva para mulheres, Em parceria, Vagas limitadas. A cor é a mesma para todos os selos."
 
+  - name: lives
+    label: Lives
+    description: 'Lives abertas ao público. A página inicial anuncia as próximas numa faixa no topo; com mais de uma, elas se alternam. Cada live some sozinha quando termina. As lives das turmas continuam no Classroom, não aqui.'
+    type: collection
+    path: src/content/lives
+    format: yaml
+    filename: "{data}-{titulo}.yaml"
+    view:
+      primary: titulo
+      fields: [titulo, data, publicar]
+      sort: [data, titulo]
+      search: [titulo]
+      default:
+        sort: data
+        order: desc
+    fields:
+      - name: titulo
+        label: Título
+        type: string
+        required: true
+        description: 'Sem a palavra "Live": o site escreve "Live:" antes.'
+      - name: data
+        label: Data
+        type: date
+        required: true
+        default: ""
+        description: 'O site escreve a data por extenso, com o dia da semana.'
+      - name: inicio
+        label: Início
+        type: string
+        required: true
+        description: 'Horário de Brasília, no formato HH:MM. Ex.: 19:00'
+        pattern:
+          regex: '^([01]\d|2[0-3]):[0-5]\d$'
+          message: 'Use o formato HH:MM, ex.: 19:00.'
+      - name: fim
+        label: Fim previsto
+        type: string
+        required: true
+        description: 'A faixa some neste horário. Deixe uma folga, caso a live atrase. Ex.: 21:00'
+        pattern:
+          regex: '^([01]\d|2[0-3]):[0-5]\d$'
+          message: 'Use o formato HH:MM, ex.: 21:00.'
+      - name: local
+        label: Local
+        type: select
+        description: 'Opcional. Onde a live será transmitida. Vazio, aparece "Em breve".'
+        options:
+          values:
+            - value: Teams
+              label: Teams
+            - value: YouTube
+              label: YouTube
+      - name: participacao
+        label: Participação especial
+        type: string
+        description: 'Opcional. Empresa ou pessoa convidada; aparece numa linha própria. Preencha só com a autorização dela por escrito.'
+      - name: link
+        label: Link da transmissão
+        type: string
+        description: 'Opcional. Endereço completo, com https://. Sem ele, a faixa avisa que o link sai em breve; com ele, aparece o botão "Assistir à live". Fica aberto a qualquer visitante.'
+        pattern:
+          regex: '^(https://\S+)?$'
+          message: 'Use o endereço completo, começando com https://.'
+      - name: publicar
+        label: Mostrar na página inicial
+        type: boolean
+        default: true
+        description: 'Desmarque para deixar a live cadastrada sem anunciar, ou para tirar a faixa do ar.'
+
 settings:
   # Esconde o editor de configuração do painel: o .pages.yml só muda por commit.
   config: false

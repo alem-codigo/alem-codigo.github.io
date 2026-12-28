@@ -112,7 +112,7 @@ const links = [
   .compartilhar__item {
     display: inline-grid;
     place-items: center;
-    width: 2.5rem;
+    width: 2.25rem;
     height: 2.75rem;
     padding: 0;
     border: 0;
@@ -126,6 +126,20 @@ const links = [
   .compartilhar__item:hover {
     background: var(--icone-fundo);
     color: var(--icone-cor);
+  }
+
+  /* Com mouse, ícones próximos como os do bloco de mentores; no toque, o alvo continua com 44px de altura. */
+  @media (hover: hover) and (pointer: fine) {
+    .compartilhar__item {
+      width: 1.75rem;
+      height: 1.625rem;
+    }
+  }
+
+  @media not ((hover: hover) and (pointer: fine)) {
+    .compartilhar__lista {
+      margin-block: -0.5rem; /* a área de toque passa do desenho; não vira espaço vazio */
+    }
   }
 
   .compartilhar__retorno {

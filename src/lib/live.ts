@@ -1,48 +1,99 @@
 /**
- * Live de lançamento: faixa no topo da home (`FaixaLive.astro`) e evento do "Adicionar ao
- * calendário" (/live.ics). A faixa some sozinha no fim da live: na hora, pelo script da página, e
- * de vez no build diário. Para outra live, troque os dados; para retirar a faixa, use `null`.
+ * Lives abertas ao público (coleção `lives`, cadastrada no painel): faixa no topo da home
+ * (`FaixaLive.astro`) e evento do "Adicionar ao calendário" (/lives/<id>.ics). Com mais de uma, a
+ * faixa as alterna. Cada live some quando termina: na hora, pelo script da página, e de vez no
+ * build diário.
  */
 import type { EventoCalendario } from './calendario';
+import { instanteEmSaoPaulo } from './classroom';
+import { FUSO_PROGRAMA } from './datas';
+import { estadoLive } from './estadoLive';
 
-export interface Live {
+/** Live como vem do cadastro: data de calendário e horários de Brasília. */
+export interface CadastroLive {
   titulo: string;
-  /** Texto da data, já por extenso. */
-  quando: string;
-  /** Instantes com o offset de Brasília. */
+  data: string;
   inicio: string;
   fim: string;
-  /** Empresa que participa da live. */
+  local?: string;
   participacao?: string;
-  /** Endereço da transmissão (https). Enquanto for `null`, a faixa avisa que o link sai em breve. */
-  link: string | null;
+  link?: string;
+  publicar: boolean;
 }
 
-export const LIVE: Live | null = {
-  titulo: 'Live: 2027 começa aqui, as novidades do Além do Código',
-  quando: 'Terça-feira, 19 de janeiro, às 19h, horário de Brasília',
-  inicio: '2027-01-19T19:00:00-03:00',
-  fim: '2027-01-19T20:30:00-03:00',
-  participacao: 'TCS',
-  link: null,
-};
+export interface Live {
+  /** Nome do arquivo do cadastro. */
+  id: string;
+  titulo: string;
+  /** Ex.: "Terça-feira, 19 de janeiro". */
+  data: string;
+  /** Ex.: "19h (horário de Brasília)". */
+  horario: string;
+  /** Onde assistir. Sem local: "Em breve" ou, já com o link, "On-line". Sem link, avisa que ele vem. */
+  local: string;
+  dia: string;
+  /** Mês abreviado, ex.: "jan". */
+  mes: string;
+  /** Instantes ISO 8601. */
+  inicio: string;
+  fim: string;
+  participacao?: string;
+  link?: string;
+}
 
-export type EstadoLive = 'antes' | 'ao-vivo' | 'encerrada';
+const formatar = (instante: Date, opcoes: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat('pt-BR', { ...opcoes, timeZone: FUSO_PROGRAMA }).format(instante);
 
-export function estadoLive(live: Pick<Live, 'inicio' | 'fim'>, agora: Date = new Date()): EstadoLive {
-  const t = agora.getTime();
-  if (t >= Date.parse(live.fim)) return 'encerrada';
-  return t >= Date.parse(live.inicio) ? 'ao-vivo' : 'antes';
+function instante(data: string, horario: string): Date {
+  const [ano, mes, dia] = data.split('-').map(Number) as [number, number, number];
+  const [hora, minuto] = horario.split(':').map(Number) as [number, number];
+  return instanteEmSaoPaulo(ano, mes, dia, hora, minuto);
+}
+
+/** `19:00` → "19h"; `09:30` → "9h30". */
+function porExtenso(horario: string): string {
+  const [hora, minuto] = horario.split(':') as [string, string];
+  return `${Number(hora)}h${minuto === '00' ? '' : minuto}`;
+}
+
+export function montarLive(
+  id: string,
+  { titulo, data, inicio, fim, local, participacao, link }: CadastroLive,
+): Live {
+  const comeco = instante(data, inicio);
+  const dataPorExtenso = formatar(comeco, { weekday: 'long', day: 'numeric', month: 'long' });
+  return {
+    id,
+    titulo: `Live: ${titulo.replace(/^live\s*:\s*/i, '')}`,
+    data: `${dataPorExtenso.charAt(0).toUpperCase()}${dataPorExtenso.slice(1)}`,
+    horario: `${porExtenso(inicio)} (horário de Brasília)`,
+    local: link ? (local ?? 'On-line') : local ? `${local}, link em breve` : 'Em breve',
+    dia: data.slice(8),
+    mes: formatar(comeco, { month: 'short' }).replace('.', ''),
+    inicio: comeco.toISOString(),
+    fim: instante(data, fim).toISOString(),
+    participacao,
+    link,
+  };
+}
+
+/** Lives a anunciar, da mais próxima para a mais distante: publicadas e não encerradas. */
+export function proximasLives(entradas: readonly { id: string; data: CadastroLive }[], agora: Date = new Date()): Live[] {
+  return entradas
+    .filter((e) => e.data.publicar)
+    .map((e) => montarLive(e.id, e.data))
+    .filter((l) => estadoLive(l, agora) !== 'encerrada')
+    .sort((a, b) => a.inicio.localeCompare(b.inicio));
 }
 
 export function eventoLive(live: Live, urlSite: string): EventoCalendario {
-  const dia = live.inicio.slice(0, 10);
+  const dia = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO_PROGRAMA }).format(new Date(live.inicio));
   return {
-    uid: `live-${dia}@alem-codigo.github.io`,
+    uid: `live-${live.id}@alem-codigo.github.io`,
     titulo: live.titulo,
     descricao: live.link ? `Assista em ${live.link}` : `O link da transmissão será publicado em ${urlSite}`,
     inicio: dia,
-    fim: live.fim.slice(0, 10),
+    fim: dia,
     horario: { inicio: live.inicio, fim: live.fim },
   };
 }

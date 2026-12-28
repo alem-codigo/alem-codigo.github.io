@@ -53,9 +53,9 @@
     /* ---- Destaque do mentor (cargo, empresa e ícones das redes): ameixa no claro, azul no escuro ---- */
     --mentor-destaque: light-dark(#793670, #4aa9f2);
     --mentor-destaque-fundo: light-dark(#f3e4f0, #10283d); /* hover dos ícones das redes */
-    /* Mentor externo (de fora da UniCesumar, `mentorExterno`): azul nos dois temas. */
-    --mentor-externo: light-dark(#0478c7, #4aa9f2);
-    --mentor-externo-fundo: light-dark(#e0effb, #10283d);
+    /* Mentor externo (de fora da UniCesumar, `mentorExterno`): azul no claro, roxo no escuro. */
+    --mentor-externo: light-dark(#0478c7, #c9a7ff);
+    --mentor-externo-fundo: light-dark(#e0effb, #2f2147);
     /* Painel dos detalhes do mentor (/mentores): degradê do violeta ao preto, igual nos dois temas. */
     --mentor-painel-1: #693d84;
     --mentor-painel-2: #0e0c15;

@@ -1,7 +1,7 @@
 ---
 /**
  * Mentor na página da mentoria, compacto: foto, nome, cargo | empresa (destaque do mentor: ameixa no
- * claro, azul no escuro; externo, azul nos dois), redes e "Ver mais", que abre o MentorDetalhes de
+ * claro, azul no escuro; externo, azul no claro e roxo no escuro), redes e "Ver mais", que abre o MentorDetalhes de
  * mesmo id na própria página. Com mouse e espaço, duas linhas: redes e "Ver mais" à direita. No toque
  * ou em bloco estreito, eles descem para baixo do cargo, com alvos de 44px de altura.
  */
@@ -52,7 +52,7 @@ const p = mentor.data;
     align-items: center;
   }
 
-  /* Mentor externo: azul no lugar da ameixa (cargo e redes). */
+  /* Mentor externo: cor própria no cargo e nas redes (tokens.css). */
   .mentor[data-externo] {
     --mentor-destaque: var(--mentor-externo);
     --mentor-destaque-fundo: var(--mentor-externo-fundo);

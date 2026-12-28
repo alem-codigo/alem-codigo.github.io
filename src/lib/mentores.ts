@@ -3,7 +3,7 @@ const INSTITUICAO = 'unicesumar';
 
 /**
  * Mentor externo: convidado que não é da UniCesumar (profissional de empresa parceira ou
- * independente, sem empresa no cadastro). O cargo e as redes dele aparecem em azul.
+ * independente, sem empresa no cadastro). O cargo e as redes dele têm cor própria.
  */
 export function mentorExterno(m: { tipo: 'fixo' | 'convidado'; empresa?: string }): boolean {
   return m.tipo === 'convidado' && !m.empresa?.toLowerCase().includes(INSTITUICAO);

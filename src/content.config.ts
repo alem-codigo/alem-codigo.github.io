@@ -10,6 +10,7 @@ import {
   grupoOpcionalComMarcacoes,
   idTurmaClassroom,
   listaDeTextos,
+  live,
   opcional,
   referenciaNumerada,
   referenciaDoPainel,
@@ -71,6 +72,12 @@ const cursos = defineCollection({
     nome: texto,
     sigla: texto,
   }),
+});
+
+/** Lives abertas ao público: a home anuncia a próxima (src/lib/live.ts). */
+const lives = defineCollection({
+  loader: glob({ pattern: '**/*.{yaml,yml}', base: './src/content/lives' }),
+  schema: live,
 });
 
 const mentores = defineCollection({
@@ -152,4 +159,4 @@ const mentorias = defineCollection({
       .superRefine(validarCodigo),
 });
 
-export const collections = { cursos, eixos, mentores, mentorias, selos };
+export const collections = { cursos, eixos, lives, mentores, mentorias, selos };
