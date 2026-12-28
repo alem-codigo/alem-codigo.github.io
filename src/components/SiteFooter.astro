@@ -36,7 +36,9 @@ const ano = new Intl.DateTimeFormat('pt-BR', { year: 'numeric', timeZone: 'Ameri
       <p>{SITE.vinculo}</p>
       {/* Exigido pela licença gratuita das fotos dos eixos (origem de cada uma em assets/images/eixos/CREDITOS.md). */}
       <p>
-        Fotos dos eixos: <a href="https://www.magnific.com">Designed by Magnific</a>
+        Fotos dos eixos: <a href="https://www.magnific.com" target="_blank" rel="noopener">
+          Designed by Magnific<span class="visualmente-oculto"> (abre em nova aba)</span>
+        </a>
       </p>
       <p>© {ano} {SITE.nome}</p>
     </div>
