@@ -263,7 +263,7 @@ const PERGUNTAS = [
                         <li>
                           <a href={caminhoMentoria(m.id)}>{m.titulo}</a>
                           <span class="texto-suave">
-                            <span class="mono">{m.codigo}</span> · {periodoCurto(m.inicio, m.fim)}
+                            <span class="mono">{m.codigo}</span> · {periodoCurto(m.inicio, m.fim) || 'em breve'}
                           </span>
                         </li>
                       ))}

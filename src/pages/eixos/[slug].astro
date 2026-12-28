@@ -7,7 +7,8 @@
  * d'água); título com ícone e objetivo; apresentação; competências em três colunas; cenário prático
  * (ilustração e texto); aprendizagem, público-alvo e perfil em três colunas numa faixa violeta; e
  * a navegação (todos os eixos, anterior e próximo). Cada faixa só aparece se o campo estiver
- * preenchido no painel.
+ * preenchido no painel. Ao rolar, quando o título sai da tela, uma barra compacta com ele fica fixa
+ * abaixo do cabeçalho (decorativa: o h1 continua sendo o título para leitores de tela).
  */
 import type { GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
@@ -58,6 +59,14 @@ const temDetalhes = e.aprendizagem || e.publico || e.perfil.length > 0;
           </div>
         </div>
       </header>
+
+      <div class="titulo-fixo" aria-hidden="true" data-titulo-fixo>
+        <p class="titulo-fixo__barra">
+          <svg viewBox="0 0 24 24"><path d={icone} /></svg>
+          <span class="titulo-fixo__numero mono">Eixo {e.numero}</span>
+          <span class="titulo-fixo__texto">{e.titulo}</span>
+        </p>
+      </div>
 
       {
         e.apresentacao && (
@@ -184,6 +193,26 @@ const temDetalhes = e.aprendizagem || e.publico || e.perfil.length > 0;
   </div>
 </Base>
 
+<script>
+  const fixo = document.querySelector<HTMLElement>('[data-titulo-fixo]');
+  const titulo = document.querySelector('.folha h1');
+  const cabecalho = document.querySelector<HTMLElement>('.cabecalho');
+  if (fixo && titulo && cabecalho) {
+    let observador: IntersectionObserver | undefined;
+    // A altura do cabeçalho muda com a largura da tela e com o tamanho do texto (acessibilidade).
+    new ResizeObserver(() => {
+      const altura = cabecalho.offsetHeight;
+      fixo.style.setProperty('--titulo-fixo-topo', `${altura}px`);
+      observador?.disconnect();
+      observador = new IntersectionObserver(
+        ([e]) => fixo.toggleAttribute('data-visivel', !e!.isIntersecting && e!.boundingClientRect.top < altura),
+        { rootMargin: `-${altura}px 0px 0px` },
+      );
+      observador.observe(titulo);
+    }).observe(cabecalho);
+  }
+</script>
+
 <style>
   .eixo-pagina {
     display: grid;
@@ -193,7 +222,7 @@ const temDetalhes = e.aprendizagem || e.publico || e.perfil.length > 0;
 
   /* ---- Folha: faixas empilhadas, sem espaço entre elas (como no site antigo) ---- */
   .folha {
-    overflow: hidden;
+    overflow: clip; /* `hidden` impediria o título fixo (position: sticky) */
     border: var(--borda);
     border-radius: var(--raio-l);
     background: var(--card-padrao-fundo);
@@ -225,6 +254,93 @@ const temDetalhes = e.aprendizagem || e.publico || e.perfil.length > 0;
   .faixa__titulo {
     font-size: var(--passo-3);
     text-align: center;
+  }
+
+  /* ---- Título fixo ao rolar: não ocupa altura na folha, então nada se desloca quando aparece ---- */
+  .titulo-fixo {
+    position: sticky;
+    top: var(--titulo-fixo-topo, 4.5rem);
+    z-index: 10;
+    height: 0;
+  }
+
+  .titulo-fixo__barra {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: var(--espaco-xs);
+    padding: 0.7rem clamp(var(--espaco-m), 5%, var(--espaco-2xl));
+    border-block-end: var(--borda);
+    background: var(--card-padrao-fundo);
+    box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.45);
+    font-size: var(--passo-1);
+    line-height: 1.3;
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 -0.5rem;
+    transition:
+      opacity var(--duracao) var(--curva),
+      translate var(--duracao) var(--curva),
+      visibility var(--duracao);
+  }
+
+  .titulo-fixo[data-visivel] .titulo-fixo__barra {
+    visibility: visible;
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .titulo-fixo svg {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    color: var(--icone-cor);
+  }
+
+  .titulo-fixo__numero {
+    flex: none;
+    color: var(--icone-cor);
+    font-size: var(--passo--1);
+    font-weight: 600;
+  }
+
+  .titulo-fixo__texto {
+    overflow: hidden;
+    font-weight: var(--peso-negrito);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* No celular, "Eixo N" em cima do título, para o título caber inteiro. */
+  @media (width < 48rem) {
+    .titulo-fixo__barra {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0 var(--espaco-xs);
+      padding-block: 0.45rem;
+      font-size: var(--passo--1);
+    }
+
+    .titulo-fixo svg {
+      grid-row: span 2;
+    }
+
+    .titulo-fixo__numero {
+      font-size: 0.75rem;
+    }
+  }
+
+  /* Links alcançados pelo teclado não ficam atrás do cabeçalho nem do título fixo. */
+  :global(html:has(.titulo-fixo)) {
+    scroll-padding-top: 9rem;
+  }
+
+  /* Celular deitado: pouca altura, a barra atrapalharia a leitura. */
+  @media (height < 26rem) {
+    .titulo-fixo {
+      display: none;
+    }
   }
 
   /* ---- Banner: capa padrão com o ícone do eixo em marca d'água e o selo "Eixo N" ---- */

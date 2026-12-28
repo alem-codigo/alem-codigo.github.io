@@ -1,6 +1,6 @@
 /**
  * Arquivo .ics de "Adicionar ao calendário" (/mentorias/<id>.ics), gerado no build com o evento
- * conforme o status do dia (src/lib/calendario.ts). Mentorias encerradas não têm arquivo.
+ * conforme o status do dia (src/lib/calendario.ts). Mentorias encerradas ou sem datas não têm arquivo.
  */
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
@@ -12,7 +12,7 @@ export const getStaticPaths = (async () => {
   const hoje = hojeEmSaoPaulo();
   const mentorias = await getCollection('mentorias');
   return mentorias
-    .filter((m) => calcularStatus(m.data, hoje) !== 'encerrada')
+    .filter((m) => eventoCalendario(m.data, calcularStatus(m.data, hoje), m.id, ''))
     .map((mentoria) => ({ params: { codigo: mentoria.id }, props: { mentoria } }));
 }) satisfies GetStaticPaths;
 

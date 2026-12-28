@@ -18,7 +18,11 @@ import {
   urlHttps,
   validarCodigo,
   validarCronograma,
+  validarObrigatorios,
+  texto,
+  listaOuVazia,
 } from './schemas';
+import { SEM_DATA } from './datas';
 
 const cronogramaValidado = cronograma.superRefine(validarCronograma);
 
@@ -287,5 +291,36 @@ describe('semValoresAlemDeMarcacoes', () => {
   it('considera preenchido com algum texto ou caixa marcada', () => {
     expect(semValoresAlemDeMarcacoes({ nome: 'TCS', exibirEmParcerias: false })).toBe(false);
     expect(semValoresAlemDeMarcacoes({ nome: '', exibirEmParcerias: true })).toBe(false);
+  });
+});
+
+describe('mentoria "Em breve" (D-43)', () => {
+  const campos = cronograma
+    .extend({
+      resumo: opcional(texto),
+      cursos: listaOuVazia(texto),
+      eixos: listaOuVazia(texto),
+      mentores: listaOuVazia(texto),
+      formUrl: opcional(texto),
+    })
+    .superRefine(validarObrigatorios)
+    .superRefine(validarCronograma);
+
+  it('marcada, aceita só o resto vazio, como o painel grava', () => {
+    const r = campos.safeParse({ emBreve: true, resumo: '', inscricoes: { abertura: '' }, cursos: null });
+    expect(r.data).toMatchObject({ emBreve: true, realizacao: { inicio: SEM_DATA, fim: SEM_DATA }, cursos: [], eixos: [] });
+  });
+
+  it('desmarcada, acusa cada campo que falta', () => {
+    const r = campos.safeParse({ resumo: 'x', inscricoes: { abertura: '2027-01-01', fechamento: '2027-01-02' } });
+    expect(r.error?.issues.map((i) => i.path.join('.'))).toEqual([
+      'realizacao.inicio', 'realizacao.fim', 'cursos', 'eixos', 'mentores', 'formUrl',
+    ]);
+    expect(r.error?.issues[0]?.message).toContain('ou marque "Em breve"');
+  });
+
+  it('marcada, ainda confere a ordem das datas preenchidas', () => {
+    const datas = { abertura: '2027-03-01', fechamento: '2027-02-01' };
+    expect(campos.safeParse({ emBreve: true, inscricoes: datas }).success).toBe(false);
   });
 });

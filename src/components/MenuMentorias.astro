@@ -8,7 +8,7 @@
 import { getCollection } from 'astro:content';
 import { Image } from 'astro:assets';
 import { hojeEmSaoPaulo } from '../lib/datas';
-import { caminhoMentoria, formatarPeriodo, menuMentorias, textoInscricoes } from '../lib/mentorias';
+import { caminhoMentoria, formatarPeriodo, menuMentorias, textoInscricoesComAno } from '../lib/mentorias';
 import StatusPilula from './StatusPilula.astro';
 
 const hoje = hojeEmSaoPaulo();
@@ -31,8 +31,8 @@ const { destaque, proximas } = menuMentorias(
         <span class="menu-mentorias__texto">
           <StatusPilula status={destaque.status} />
           <span class="menu-mentorias__titulo">{destaque.mentoria.titulo}</span>
-          <span class="menu-mentorias__resumo">{destaque.mentoria.resumo}</span>
-          <span class="menu-mentorias__data">{textoInscricoes(destaque.mentoria, destaque.status, hoje)}</span>
+          {destaque.mentoria.resumo && <span class="menu-mentorias__resumo">{destaque.mentoria.resumo}</span>}
+          <span class="menu-mentorias__data">{textoInscricoesComAno(destaque.mentoria, destaque.status, hoje)}</span>
         </span>
       </a>
 
@@ -43,7 +43,7 @@ const { destaque, proximas } = menuMentorias(
               <span class="menu-mentorias__item-titulo">{p.mentoria.titulo}</span>
               <span class="menu-mentorias__item-data">
                 {p.status === 'inscricoes-abertas' || p.status === 'em-breve'
-                  ? textoInscricoes(p.mentoria, p.status, hoje)
+                  ? textoInscricoesComAno(p.mentoria, p.status, hoje)
                   : `Realização: ${formatarPeriodo(p.mentoria.realizacao.inicio, p.mentoria.realizacao.fim, hoje)}`}
               </span>
               <StatusPilula status={p.status} />

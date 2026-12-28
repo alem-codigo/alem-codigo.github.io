@@ -4,7 +4,7 @@
  * `src/content.config.ts`.
  */
 import { z } from 'astro/zod';
-import { ehDataCalendario, normalizarDataCalendario } from './datas';
+import { ehDataCalendario, normalizarDataCalendario, SEM_DATA, temData } from './datas';
 import type { Cronograma } from './status';
 
 /** Painéis de formulário costumam gravar `""` ou `null` em campos opcionais vazios. */
@@ -96,6 +96,7 @@ export function validarCodigo(
   m: { codigo: string; realizacao: { inicio: string } },
   ctx: z.RefinementCtx,
 ): void {
+  if (!temData(m.realizacao.inicio)) return;
   const anoCodigo = m.codigo.slice(1, 3);
   const anoInicio = m.realizacao.inicio.slice(2, 4);
   if (anoCodigo !== anoInicio) {
@@ -164,12 +165,52 @@ export const idTurmaClassroom = z.preprocess(
   z.string().regex(/^\d+$/, 'Cole o link da turma no Classroom (classroom.google.com/c/…) ou o ID numérico'),
 );
 
+/** Data em branco vira `SEM_DATA`; se ela era obrigatória, `validarObrigatorios` acusa. */
+const dataOuVazia = z.preprocess((v) => vazioParaUndefined(v) ?? SEM_DATA, dataCalendario);
+const grupoDeDatas = <T extends z.ZodType>(schema: T) => z.preprocess((v) => vazioParaUndefined(v) ?? {}, schema);
+
 export const cronograma = z.object({
-  inscricoes: z.object({ abertura: dataCalendario, fechamento: dataCalendario }),
-  realizacao: z.object({ inicio: dataCalendario, fim: dataCalendario }),
+  /** Mentoria só anunciada: basta código e título (D-43). */
+  emBreve: z.preprocess((v) => v ?? false, z.boolean()),
+  inscricoes: grupoDeDatas(z.object({ abertura: dataOuVazia, fechamento: dataOuVazia })),
+  realizacao: grupoDeDatas(z.object({ inicio: dataOuVazia, fim: dataOuVazia })),
 });
 
-/** Garante `abertura <= fechamento <= inicio <= fim` (seção 6.2). */
+/** Lista de referências que o painel pode gravar vazia (`null`) ou nem gravar. */
+export const listaOuVazia = <T extends z.ZodType>(item: T) => z.preprocess((v) => v ?? [], z.array(item));
+
+interface CamposDaMentoria extends Cronograma {
+  resumo?: string;
+  cursos: readonly unknown[];
+  eixos: readonly unknown[];
+  mentores: readonly unknown[];
+  formUrl?: string;
+}
+
+/**
+ * Sem "Em breve", todos os campos da mentoria são obrigatórios. O painel não tem obrigatoriedade
+ * condicional: ele aceita os campos vazios e é o build que impede a publicação. (O objetivo é o
+ * corpo do arquivo, conferido na página da mentoria.)
+ */
+export function validarObrigatorios(m: CamposDaMentoria, ctx: z.RefinementCtx): void {
+  if (m.emBreve) return;
+  const campos: Array<[boolean, string[], string]> = [
+    [!!m.resumo, ['resumo'], 'resumo'],
+    [temData(m.inscricoes.abertura), ['inscricoes', 'abertura'], 'abertura das inscrições'],
+    [temData(m.inscricoes.fechamento), ['inscricoes', 'fechamento'], 'último dia de inscrição'],
+    [temData(m.realizacao.inicio), ['realizacao', 'inicio'], 'início da realização'],
+    [temData(m.realizacao.fim), ['realizacao', 'fim'], 'fim da realização'],
+    [m.cursos.length > 0, ['cursos'], 'ao menos um curso elegível (ou "Todos")'],
+    [m.eixos.length > 0, ['eixos'], 'ao menos um eixo'],
+    [m.mentores.length > 0, ['mentores'], 'ao menos um mentor'],
+    [!!m.formUrl, ['formUrl'], 'link do Google Forms'],
+  ];
+  for (const [preenchido, path, nome] of campos) {
+    if (!preenchido) ctx.addIssue({ code: 'custom', path, message: `falta preencher: ${nome} (ou marque "Em breve")` });
+  }
+}
+
+/** Garante `abertura <= fechamento <= inicio <= fim` (seção 6.2), entre as datas preenchidas. */
 export function validarCronograma(c: Cronograma, ctx: z.RefinementCtx): void {
   const sequencia: Array<[string, string, (string | number)[]]> = [
     [c.inscricoes.abertura, c.inscricoes.fechamento, ['inscricoes', 'fechamento']],
@@ -178,7 +219,7 @@ export function validarCronograma(c: Cronograma, ctx: z.RefinementCtx): void {
   ];
   const nomes = ['abertura das inscrições', 'fechamento das inscrições', 'início', 'fim'];
   sequencia.forEach(([antes, depois, path], i) => {
-    if (antes > depois) {
+    if (temData(antes) && temData(depois) && antes > depois) {
       ctx.addIssue({
         code: 'custom',
         path,

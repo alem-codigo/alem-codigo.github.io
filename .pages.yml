@@ -41,7 +41,7 @@ media:
 content:
   - name: mentorias
     label: Mentorias
-    description: 'O status (em breve, inscrições abertas etc.) é calculado pelas datas; não há campo de status.'
+    description: 'O status (inscrições abertas, em andamento etc.) é calculado pelas datas. Para anunciar uma mentoria sem datas, marque "Em breve".'
     type: collection
     path: src/content/mentorias
     format: yaml-frontmatter
@@ -68,17 +68,19 @@ content:
         label: Título
         type: string
         required: true
+      - name: emBreve
+        label: Em breve
+        type: boolean
+        description: 'Marque para anunciar a mentoria só com o código e o título: os outros campos ficam opcionais e ela aparece como "Em breve", mesmo com datas preenchidas. DESMARQUE quando tudo estiver pronto, senão as inscrições não abrem no site. Com a caixa desmarcada, os campos com * no nome são obrigatórios: se faltar algum, o painel salva, mas o site não é atualizado.'
       - name: resumo
-        label: Resumo
+        label: Resumo *
         type: text
-        required: true
         description: 'Até 400 caracteres: o que o aluno vai fazer e o que leva da mentoria. Aparece no topo da página e no menu; a prévia do link no WhatsApp e no LinkedIn mostra só o começo, então comece pelo mais importante.'
         options:
           maxlength: 400
       - name: body
-        label: Objetivo
+        label: Objetivo *
         type: rich-text
-        required: true
         description: 'O que o aluno vai aprender e entregar. Aparece no bloco "Objetivo" da página da mentoria.'
         options:
           media: mentorias
@@ -91,15 +93,13 @@ content:
         type: object
         fields:
           - name: abertura
-            label: Abertura
+            label: Abertura *
             type: date
-            required: true
             default: ""
             description: 'Primeiro dia em que as inscrições ficam abertas.'
           - name: fechamento
-            label: Último dia de inscrição
+            label: Último dia de inscrição *
             type: date
-            required: true
             default: ""
             description: "Último dia em que o aluno pode se inscrever (não o dia em que o formulário fecha). Agende o fechamento do Google Forms para as 02:00 do dia seguinte. Ex.: inscrições até 10/10 → Forms fecha em 11/10 às 02:00."
       - name: realizacao
@@ -107,19 +107,17 @@ content:
         type: object
         fields:
           - name: inicio
-            label: Início
+            label: Início *
             type: date
-            required: true
             default: ""
             description: 'Primeiro dia de aula. Não pode ser antes do último dia de inscrição.'
           - name: fim
-            label: Fim
+            label: Fim *
             type: date
-            required: true
             default: ""
             description: 'Último dia da mentoria. Depois dele, ela vai para a seção de encerradas.'
       - name: cursos
-        label: Cursos elegíveis
+        label: Cursos elegíveis *
         type: reference
         description: 'Selecione os cursos que podem participar. Se todos podem, escolha só "TODOS · Todos os cursos do Cluster de TI" (o primeiro da lista). Se o curso não aparece, cadastre-o antes em Cursos.'
         options:
@@ -134,9 +132,8 @@ content:
         list: true
         description: 'Opcional. Um por item.'
       - name: eixos
-        label: Eixos
+        label: Eixos *
         type: reference
-        required: true
         options:
           collection: eixos
           multiple: true
@@ -144,9 +141,8 @@ content:
           label: "{numero}. {titulo}"
           search: titulo
       - name: mentores
-        label: Mentores
+        label: Mentores *
         type: reference
-        required: true
         description: 'Se o mentor não aparece na lista, cadastre-o antes em Mentores.'
         options:
           collection: mentores
@@ -165,12 +161,11 @@ content:
           label: "{nome}"
           search: nome
       - name: formUrl
-        label: Link do Google Forms
+        label: Link do Google Forms *
         type: string
-        required: true
         description: 'Link de inscrição (começa com https://). O botão "Inscrever-se" só aparece enquanto as inscrições estão abertas.'
         pattern:
-          regex: '^https://\S+$'
+          regex: '^(https://\S+)?$'
           message: Cole o link completo, começando com https://
       - name: classroomCourseId
         label: ID da turma no Classroom

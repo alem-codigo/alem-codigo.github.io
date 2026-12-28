@@ -9,8 +9,9 @@
 import type { CollectionEntry } from 'astro:content';
 import { getEntries } from 'astro:content';
 import { Image } from 'astro:assets';
+import { temData } from '../lib/datas';
 import { ICONES_EIXO } from '../lib/eixos';
-import { caminhoMentoria, dataDestaque, formatarPeriodo, juntarLista, textoInscricoes } from '../lib/mentorias';
+import { anoDoCodigo, caminhoMentoria, dataDestaque, juntarLista, textoInscricoes, textoRealizacao } from '../lib/mentorias';
 import { VARIANTE_CARD, type StatusMentoria } from '../lib/status';
 import LogoParceiro from './LogoParceiro.astro';
 import StatusPilula from './StatusPilula.astro';
@@ -28,8 +29,8 @@ const m = mentoria.data;
 const variante = VARIANTE_CARD[status];
 const [eixos, mentores, selos] = await Promise.all([getEntries(m.eixos), getEntries(m.mentores), getEntries(m.selos)]);
 const eixosOrdenados = eixos.sort((a, b) => a.data.ordem - b.data.ordem);
-const nomesMentores = juntarLista(mentores.map((p) => p.data.nome));
-const inicio = dataDestaque(m.realizacao.inicio);
+const nomesMentores = juntarLista(mentores.map((p) => p.data.nome)) || undefined;
+const inicio = temData(m.realizacao.inicio) ? dataDestaque(m.realizacao.inicio) : null;
 const idTitulo = `mentoria-${mentoria.id}`;
 
 /** Ícones das linhas de dados (traçados do Lucide, ISC). */
@@ -53,12 +54,21 @@ const ICONE_LINHA = {
         <div class="mentoria__capa capa-padrao" />
       )
     }
-    <p class="mentoria__dia">
-      <span class="visualmente-oculto">Início em {inicio.extenso}</span>
-      <span class="mentoria__dia-numero" aria-hidden="true">{inicio.dia}</span>
-      <span class="mentoria__dia-mes" aria-hidden="true">{inicio.mes}</span>
-      <span class="mentoria__dia-ano" aria-hidden="true">{inicio.ano}</span>
-    </p>
+    {
+      inicio ? (
+        <p class="mentoria__dia">
+          <span class="visualmente-oculto">Início em {inicio.extenso}</span>
+          <span class="mentoria__dia-numero" aria-hidden="true">{inicio.dia}</span>
+          <span class="mentoria__dia-mes" aria-hidden="true">{inicio.mes}</span>
+          <span class="mentoria__dia-ano" aria-hidden="true">{inicio.ano}</span>
+        </p>
+      ) : (
+        <p class="mentoria__dia">
+          <span class="mentoria__dia-numero">{anoDoCodigo(m.codigo)}</span>
+          <span class="mentoria__dia-mes">EM BREVE</span>
+        </p>
+      )
+    }
   </div>
 
   <div class="mentoria__corpo">
@@ -84,11 +94,11 @@ const ICONE_LINHA = {
       </li>
       <li>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d={ICONE_LINHA.realizacao} /></svg>
-        <span>Realização: {formatarPeriodo(m.realizacao.inicio, m.realizacao.fim, hoje)}</span>
+        <span>Realização: {textoRealizacao(m, hoje)}</span>
       </li>
       <li title={nomesMentores}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d={ICONE_LINHA.mentores} /></svg>
-        <span><span class="visualmente-oculto">{mentores.length > 1 ? 'Mentores: ' : 'Mentoria: '}</span>{nomesMentores}</span>
+        <span><span class="visualmente-oculto">{mentores.length > 1 ? 'Mentores: ' : 'Mentoria: '}</span>{mentores.length ? nomesMentores : 'Mentores a definir'}</span>
       </li>
     </ul>
 
@@ -105,7 +115,7 @@ const ICONE_LINHA = {
           <span />
         )
       }
-      <ul class="mentoria__eixos" role="list" aria-label="Eixos">
+      {eixosOrdenados.length > 0 && <ul class="mentoria__eixos" role="list" aria-label="Eixos">
         {
           eixosOrdenados.map((e) => (
             <li class="icone mentoria__eixo" title={`Eixo ${e.data.numero} · ${e.data.titulo}`}>
@@ -118,7 +128,7 @@ const ICONE_LINHA = {
             </li>
           ))
         }
-      </ul>
+      </ul>}
     </div>
   </div>
 </article>

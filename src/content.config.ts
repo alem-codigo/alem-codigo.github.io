@@ -10,6 +10,7 @@ import {
   grupoOpcionalComMarcacoes,
   idTurmaClassroom,
   listaDeTextos,
+  listaOuVazia,
   live,
   opcional,
   referenciaNumerada,
@@ -20,6 +21,7 @@ import {
   urlHttps,
   validarCodigo,
   validarCronograma,
+  validarObrigatorios,
 } from './lib/schemas';
 
 /** ID da entrada = nome do arquivo (é o slug usado nas URLs e nas referências). */
@@ -118,24 +120,19 @@ const mentorias = defineCollection({
       .extend({
         codigo: codigoMentoria,
         titulo: texto,
+        // Daqui em diante, obrigatórios só sem "Em breve" (`validarObrigatorios`).
         /** Uma ou duas frases: topo da página, menu e Open Graph (que corta textos longos). */
-        resumo: texto.pipe(z.string().max(400, 'resumo: até 400 caracteres')),
+        resumo: opcional(texto.pipe(z.string().max(400, 'resumo: até 400 caracteres'))),
         /** "Necessidade de mercado atendida": contexto e demanda do mercado (opcional). */
         necessidade: opcional(texto),
         /** Cursos elegíveis; o curso `todos` vale por todos os cursos do Cluster de TI. */
-        cursos: z.preprocess(
-          (v) => (v === null || v === undefined ? [] : v),
-          z.array(referenciaNumerada(reference('cursos'))).min(1, 'Selecione ao menos um curso elegível (ou "Todos")'),
-        ),
+        cursos: listaOuVazia(referenciaNumerada(reference('cursos'))),
         prerequisitos: listaDeTextos,
         // O painel grava `arquivo.yaml`; `referenciaDoPainel` reduz ao id da entrada (ver .pages.yml).
-        eixos: z.array(referenciaNumerada(reference('eixos'))).min(1, 'Selecione ao menos um eixo'),
-        mentores: z.array(referenciaDoPainel(reference('mentores'))).min(1, 'Selecione ao menos um mentor'),
-        selos: z.preprocess(
-          (v) => (v === null || v === undefined ? [] : v),
-          z.array(referenciaDoPainel(reference('selos'))),
-        ),
-        formUrl: urlHttps,
+        eixos: listaOuVazia(referenciaNumerada(reference('eixos'))),
+        mentores: listaOuVazia(referenciaDoPainel(reference('mentores'))),
+        selos: listaOuVazia(referenciaDoPainel(reference('selos'))),
+        formUrl: opcional(urlHttps),
         classroomCourseId: opcional(idTurmaClassroom),
         parceiro: grupoOpcionalComMarcacoes(
           z.object({
@@ -155,6 +152,7 @@ const mentorias = defineCollection({
         /** Inscritos, concluintes, avaliação e depoimentos, preenchidos depois da turma. */
         resultado: resultadoTurma,
       })
+      .superRefine(validarObrigatorios)
       .superRefine(validarCronograma)
       .superRefine(validarCodigo),
 });

@@ -5,6 +5,14 @@
  */
 export const FUSO_PROGRAMA = 'America/Sao_Paulo';
 
+/**
+ * Data ainda não definida (mentoria "Em breve", D-43). Uma data distante, em vez de ausência: as
+ * comparações continuam valendo (nunca chega, e vai para o fim da ordem). Não exibir: ver `temData`.
+ */
+export const SEM_DATA = '9999-12-31';
+
+export const temData = (data: string): boolean => data !== SEM_DATA;
+
 const RE_DATA_CALENDARIO = /^\d{4}-\d{2}-\d{2}$/;
 
 const formatoDiaSaoPaulo = new Intl.DateTimeFormat('en-CA', {

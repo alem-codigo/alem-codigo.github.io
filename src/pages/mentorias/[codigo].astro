@@ -26,7 +26,7 @@ import StatusPilula from '../../components/StatusPilula.astro';
 import Trilha from '../../components/Trilha.astro';
 import Base from '../../layouts/Base.astro';
 import { linkDaTurma, mostrarPortal } from '../../lib/classroom';
-import { hojeEmSaoPaulo } from '../../lib/datas';
+import { hojeEmSaoPaulo, temData } from '../../lib/datas';
 import { ICONES_EIXO } from '../../lib/eixos';
 import { eventoCalendario } from '../../lib/calendario';
 import {
@@ -38,6 +38,7 @@ import {
   formatarPeriodo,
   juntarLista,
   mentoriasDoMentor,
+  textoRealizacao,
 } from '../../lib/mentorias';
 import { calcularStatus, ROTULO_STATUS, VARIANTE_CARD } from '../../lib/status';
 
@@ -45,8 +46,8 @@ export const getStaticPaths = (async () => {
   const mentorias = await getCollection('mentorias');
   return mentorias.map((mentoria) => {
     // Seção 6.2: o objetivo (corpo do arquivo) é obrigatório na página.
-    if (!mentoria.body?.trim()) {
-      throw new Error(`Mentoria "${mentoria.id}" sem objetivo: preencha o campo Objetivo no painel.`);
+    if (!mentoria.body?.trim() && !mentoria.data.emBreve) {
+      throw new Error(`Mentoria "${mentoria.id}" sem objetivo: preencha o campo Objetivo no painel (ou marque "Em breve").`);
     }
     return { params: { codigo: mentoria.id }, props: { mentoria } };
   });
@@ -67,10 +68,12 @@ const [eixos, mentores, selos, cursos, todas] = await Promise.all([
 ]);
 const textoCursos = cursos.some((c) => c.id === 'todos')
   ? 'Todos os cursos do Cluster de TI'
-  : juntarLista(cursos.map((c) => `${c.data.nome} (${c.data.sigla})`));
+  : juntarLista(cursos.map((c) => `${c.data.nome} (${c.data.sigla})`)) || 'A definir';
 const eixosOrdenados = eixos.sort((a, b) => a.data.ordem - b.data.ordem);
-const periodoInscricoes = formatarPeriodo(m.inscricoes.abertura, m.inscricoes.fechamento, hoje);
-const periodoRealizacao = formatarPeriodo(m.realizacao.inicio, m.realizacao.fim, hoje);
+const periodoInscricoes = temData(m.inscricoes.abertura) ? formatarPeriodo(m.inscricoes.abertura, m.inscricoes.fechamento, hoje) : 'Em breve';
+const periodoRealizacao = textoRealizacao(m, hoje);
+const temObjetivo = Boolean(mentoria.body?.trim());
+const temAbertura = temData(m.inscricoes.abertura);
 const abertura = dataDestaque(m.inscricoes.abertura);
 const fechamento = dataDestaque(m.inscricoes.fechamento);
 const urlPagina = new URL(caminhoMentoria(mentoria.id), Astro.site).toString();
@@ -96,14 +99,14 @@ const depoimentos = r?.depoimentos ?? [];
 
 <Base
   title={m.titulo}
-  description={m.resumo}
+  description={m.resumo ?? `${m.titulo}: mentoria do Além do Código, em breve.`}
   imagem={m.capa}
   imagemAlt={m.capa ? `Capa da mentoria ${m.titulo}` : undefined}
 >
   <article class="container mentoria-pagina bento-pagina">
     <Trilha atual={m.titulo} anteriores={[{ rotulo: 'Mentorias', href: '/mentorias/' }]} />
 
-    <div class="bento" data-sem-parceiro={m.parceiro ? undefined : ''}>
+    <div class="bento" data-sem-parceiro={m.parceiro ? undefined : ''} data-anuncio={m.emBreve ? '' : undefined}>
       <header class="card bento__bloco bento__capa">
     <div class="mentoria-pagina__banner">
       {
@@ -123,7 +126,7 @@ const depoimentos = r?.depoimentos ?? [];
           <Compartilhar url={urlPagina} titulo={m.titulo} />
         </div>
           <h1>{m.titulo}</h1>
-          <p class="mentoria-pagina__resumo">{m.resumo}</p>
+          {m.resumo && <p class="mentoria-pagina__resumo">{m.resumo}</p>}
         </div>
       </header>
 
@@ -163,7 +166,20 @@ const depoimentos = r?.depoimentos ?? [];
           }
           {
             status === 'em-breve' && (
-              <p class="mentoria-pagina__nota mentoria-pagina__nota--destaque">Inscrições abrem em {abertura.extenso}.</p>
+              <p class="mentoria-pagina__nota mentoria-pagina__nota--destaque">
+                {temAbertura ? `Inscrições abrem em ${abertura.extenso}.` : 'As datas desta mentoria ainda serão divulgadas.'}
+              </p>
+            )
+          }
+          {
+            /* Sem data de abertura para pôr na agenda, o aviso por e-mail é o caminho (D-19, D-43). */
+            status === 'em-breve' && !temAbertura && (
+              <AvisoTurma
+                mentoria={`${m.codigo} · ${m.titulo}`}
+                situacao={ROTULO_STATUS[status]}
+                titulo="Quer saber quando abrir?"
+                texto="Deixe seu e-mail e avisamos quando as inscrições abrirem."
+              />
             )
           }
           {
@@ -177,11 +193,14 @@ const depoimentos = r?.depoimentos ?? [];
 
       {turma && <PortalTurma courseId={turma.courseId} linkTurma={turma.link} />}
 
+      {(temObjetivo || m.necessidade) && (
       <div class="card bento__bloco bento__objetivo">
-        <section aria-labelledby="objetivo">
-          <h2 id="objetivo">Objetivo</h2>
-          <div class="prosa"><Content /></div>
-        </section>
+        {temObjetivo && (
+          <section aria-labelledby="objetivo">
+            <h2 id="objetivo">Objetivo</h2>
+            <div class="prosa"><Content /></div>
+          </section>
+        )}
         {
           m.necessidade && (
             <section class="bento__necessidade" aria-labelledby="necessidade">
@@ -191,7 +210,9 @@ const depoimentos = r?.depoimentos ?? [];
           )
         }
       </div>
+      )}
 
+      {eixosOrdenados.length > 0 && (
       <div class="card bento__bloco bento__eixos">
         <h2 class="bento__rotulo">Eixos</h2>
         <ul class="mentoria-pagina__eixos" role="list" aria-label="Eixos">
@@ -219,7 +240,9 @@ const depoimentos = r?.depoimentos ?? [];
           }
         </ul>
       </div>
+      )}
 
+      {(!m.emBreve || cursos.length > 0 || m.prerequisitos.length > 0) && (
       <div class="card bento__bloco bento__publico">
         <section aria-labelledby="para-quem">
           <h2 id="para-quem">Para quem é</h2>
@@ -245,7 +268,9 @@ const depoimentos = r?.depoimentos ?? [];
           </dl>
         </section>
       </div>
+      )}
 
+      {mentores.length > 0 && (
       <div class="card bento__bloco bento__mentores">
         <section aria-labelledby="mentores">
           <h2 id="mentores">{mentores.length > 1 ? 'Mentores' : 'Mentoria com'}</h2>
@@ -260,6 +285,7 @@ const depoimentos = r?.depoimentos ?? [];
           </ul>
         </section>
       </div>
+      )}
 
       {
         m.parceiro && (
@@ -606,6 +632,41 @@ const depoimentos = r?.depoimentos ?? [];
         'portal portal portal portal portal portal portal portal portal portal portal portal'
         'mentores mentores mentores mentores mentores eixos eixos eixos publico publico publico publico'
         'objetivo objetivo objetivo objetivo objetivo objetivo objetivo objetivo objetivo objetivo objetivo objetivo';
+    }
+  }
+
+  /*
+   * "Em breve" (D-43): qualquer bloco pode faltar. Em vez das áreas fixas, capa e inscrição em cima e
+   * os blocos que existirem, dois a dois; o último, se sobrar sozinho, ocupa a linha.
+   */
+  .bento.bento[data-anuncio] {
+    grid-template-areas: none;
+  }
+
+  .bento[data-anuncio] > :global(*) {
+    grid-area: auto;
+  }
+
+  @media (width >= 64rem) {
+    .bento[data-anuncio] {
+      align-items: start;
+    }
+
+    .bento[data-anuncio] > :global(*) {
+      grid-column: span 6;
+      height: 100%;
+    }
+
+    .bento[data-anuncio] > .bento__capa {
+      grid-column: span 8;
+    }
+
+    .bento[data-anuncio] > .bento__inscricao {
+      grid-column: span 4;
+    }
+
+    .bento[data-anuncio] > :global(:last-child:nth-child(odd)) {
+      grid-column: 1 / -1;
     }
   }
 

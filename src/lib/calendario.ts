@@ -3,10 +3,11 @@
  * sem fuso), conforme o status:
  * - em breve e inscrições abertas: o último dia de inscrição;
  * - inscrições encerradas e em andamento: o período da mentoria (início ao fim);
- * - encerrada: nenhum.
+ * - encerrada, ou "Em breve" sem as datas: nenhum.
  * A live de lançamento (src/lib/live.ts) usa `horario`, com hora de início e fim.
  * Funções puras (testadas com Vitest); o .ics é gerado no build em /mentorias/<id>.ics.
  */
+import { temData } from './datas';
 import type { Cronograma, StatusMentoria } from './status';
 
 export interface EventoCalendario {
@@ -35,6 +36,7 @@ export function eventoCalendario(
   switch (status) {
     case 'em-breve':
     case 'inscricoes-abertas':
+      if (!temData(m.inscricoes.fechamento)) return null;
       return {
         uid: `${id}-inscricoes@alem-codigo.github.io`,
         titulo: `Último dia de inscrição: ${m.titulo}`,

@@ -29,7 +29,7 @@ import {
   opcoesParceria,
   periodoCurto,
   slugParceiro,
-  textoInscricoes,
+  textoInscricoesComAno,
 } from '../../lib/mentorias';
 import { FORM_AVISO, NEWSLETTER } from '../../lib/site';
 
@@ -69,7 +69,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
     <CabecalhoPagina
       trilha="Mentorias"
       titulo="Mentorias"
-      subtitulo="O caminho até aqui: todas as mentorias que já aconteceram, quem conduziu e quantos alunos se inscreveram."
+      subtitulo={'O caminho até aqui: todas as mentorias que já aconteceram,\nquem conduziu e quantos alunos se inscreveram.'}
     >
       {
         numeros.length > 0 && (
@@ -98,7 +98,7 @@ const plural = (n: number) => `${n} ${n === 1 ? 'mentoria' : 'mentorias'}`;
                 <a class="faixa__titulo" href={caminhoMentoria(mentoria.entrada.id)}>
                   {mentoria.titulo}
                 </a>
-                <span class="texto-suave">{textoInscricoes(mentoria, status, hoje)}</span>
+                <span class="texto-suave">{textoInscricoesComAno(mentoria, status, hoje)}</span>
                 <span class="faixa__acao" aria-hidden="true">
                   {status === 'inscricoes-abertas' ? 'Ver e se inscrever' : 'Ver a mentoria'} →
                 </span>

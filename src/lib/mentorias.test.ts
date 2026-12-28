@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { agruparParaHome, agruparPorAno, caminhoMentoria, dataDestaque, avaliacaoPublicavel, formatarInteiro, formatarNota, listagemMentorias, mentoriasDoMentor, opcoesParceria, periodoCurto, slugParceiro, textoInscritos, destaquesHome, vitrineHome, menuMentorias, formatarData, formatarPeriodo, juntarLista, textoInscricoes } from './mentorias';
+import { SEM_DATA } from './datas';
+import { agruparParaHome, agruparPorAno, caminhoMentoria, dataDestaque, avaliacaoPublicavel, formatarInteiro, formatarNota, listagemMentorias, mentoriasDoMentor, opcoesParceria, periodoCurto, slugParceiro, textoInscritos, destaquesHome, vitrineHome, menuMentorias, formatarData, formatarPeriodo, juntarLista, textoInscricoes, textoInscricoesComAno, textoRealizacao } from './mentorias';
 import { STATUS_MENTORIA, VARIANTE_CARD, type Cronograma } from './status';
 
 const hoje = '2026-11-05';
@@ -319,5 +320,25 @@ describe('mentoriasDoMentor', () => {
 
   it('mentor sem mentorias: lista vazia', () => {
     expect(mentoriasDoMentor('caio', todas, '2026-06-15')).toEqual([]);
+  });
+});
+
+describe('mentoria "Em breve", sem datas (D-43)', () => {
+  const hojeFixo = '2026-12-27';
+  const vazia = { codigo: 'M27-01', emBreve: true, inscricoes: { abertura: SEM_DATA, fechamento: SEM_DATA }, realizacao: { inicio: SEM_DATA, fim: SEM_DATA } };
+  const marcada = { ...vazia, codigo: 'M27-02', inscricoes: { abertura: '2027-02-01', fechamento: '2027-02-10' } };
+
+  it('textos sem data: ano do código e "em breve"', () => {
+    expect(textoInscricoes(vazia, 'em-breve', hojeFixo)).toBe('Inscrições em breve');
+    expect(textoInscricoesComAno(vazia, 'em-breve', hojeFixo)).toBe('Inscrições em breve · 2027');
+    expect(textoRealizacao(vazia, hojeFixo)).toBe('2027, em breve');
+    expect(periodoCurto(SEM_DATA, SEM_DATA)).toBe('');
+  });
+
+  it('vai para o fim da vitrine e continua "Em breve" mesmo com as datas já passadas', () => {
+    expect(vitrineHome([vazia, marcada], '2027-02-05').map((m) => [m.mentoria.codigo, m.status])).toEqual([
+      ['M27-02', 'em-breve'],
+      ['M27-01', 'em-breve'],
+    ]);
   });
 });

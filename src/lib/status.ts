@@ -19,6 +19,8 @@ export const ROTULO_STATUS: Record<StatusMentoria, string> = {
 };
 
 export interface Cronograma {
+  /** Marcada "Em breve" no painel: o status não depende das datas, que podem faltar (`SEM_DATA`). */
+  emBreve?: boolean;
   inscricoes: { abertura: string; fechamento: string };
   realizacao: { inicio: string; fim: string };
 }
@@ -32,7 +34,7 @@ export function calcularStatus(c: Cronograma, hoje: string): StatusMentoria {
   if (!ehDataCalendario(hoje)) {
     throw new RangeError(`"hoje" deve ser uma data YYYY-MM-DD válida; recebido: ${hoje}`);
   }
-  if (hoje < c.inscricoes.abertura) return 'em-breve';
+  if (c.emBreve || hoje < c.inscricoes.abertura) return 'em-breve';
   if (hoje <= c.inscricoes.fechamento) return 'inscricoes-abertas';
   if (hoje < c.realizacao.inicio) return 'inscricoes-encerradas';
   if (hoje <= c.realizacao.fim) return 'em-andamento';

@@ -3,6 +3,7 @@
  * Astro, para serem testadas com Vitest. Datas de calendário sempre como `YYYY-MM-DD`, sem
  * passar por `Date` (seção 4 da spec).
  */
+import { temData } from './datas';
 import { calcularStatus, type Cronograma, type StatusMentoria } from './status';
 
 /** `2026-11-05` → `05/11`, ou `05/11/2027` se o ano for diferente do de `hoje`. */
@@ -11,8 +12,10 @@ export function formatarData(data: string, hoje: string): string {
   return ano === hoje.slice(0, 4) ? `${dia}/${mes}` : `${dia}/${mes}/${ano}`;
 }
 
-/** Período com o ano no fim quando necessário: `06/04 – 24/04/2026`. */
+/** Período com o ano no fim quando necessário: `06/04 – 24/04/2026`. Sem datas, "a definir". */
 export function formatarPeriodo(inicio: string, fim: string, hoje: string, comAno = false): string {
+  if (!temData(inicio)) return 'a definir';
+  if (!temData(fim)) return `a partir de ${formatarData(inicio, hoje)}`;
   const [anoInicio, mesInicio, diaInicio] = inicio.split('-');
   const [anoFim, mesFim, diaFim] = fim.split('-');
   const mostrarAno = comAno || anoFim !== hoje.slice(0, 4);
@@ -21,17 +24,34 @@ export function formatarPeriodo(inicio: string, fim: string, hoje: string, comAn
   return `${textoInicio} – ${textoFim}`;
 }
 
+/** Ano da mentoria pelo código (D-20): `M27-01` → `2027`. Serve quando ainda não há datas. */
+export const anoDoCodigo = (codigo: string): string => `20${codigo.slice(1, 3)}`;
+
+/** Realização no card e na página: o período ou, sem datas, `2027, em breve`. */
+export function textoRealizacao(m: Cronograma & { codigo: string }, hoje: string): string {
+  const { inicio, fim } = m.realizacao;
+  return temData(inicio) ? formatarPeriodo(inicio, fim, hoje) : `${anoDoCodigo(m.codigo)}, em breve`;
+}
+
 /** Linha de inscrições do card, conforme o status. */
 export function textoInscricoes(c: Cronograma, status: StatusMentoria, hoje: string): string {
   const { abertura, fechamento } = c.inscricoes;
   switch (status) {
     case 'em-breve':
+      if (!temData(abertura)) return 'Inscrições em breve';
+      if (!temData(fechamento)) return `Inscrições a partir de ${formatarData(abertura, hoje)}`;
       return `Inscrições de ${formatarData(abertura, hoje)} a ${formatarData(fechamento, hoje)}`;
     case 'inscricoes-abertas':
       return `Inscrições até ${formatarData(fechamento, hoje)}`;
     default:
       return `Inscrições encerradas em ${formatarData(fechamento, hoje)}`;
   }
+}
+
+/** Como `textoInscricoes`, com o ano quando não há datas (lista de mentorias e menu, sem o selo do card). */
+export function textoInscricoesComAno(m: Cronograma & { codigo: string }, status: StatusMentoria, hoje: string): string {
+  const linha = textoInscricoes(m, status, hoje);
+  return temData(m.inscricoes.abertura) ? linha : `${linha} · ${anoDoCodigo(m.codigo)}`;
 }
 
 const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'] as const;
@@ -194,9 +214,10 @@ const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 's
 
 /**
  * Período curto da realização, sempre com ano (as listas misturam anos):
- * `mar 2026`, `mar – abr 2026` ou `dez 2026 – fev 2027`.
+ * `mar 2026`, `mar – abr 2026` ou `dez 2026 – fev 2027`. Vazio sem as duas datas.
  */
 export function periodoCurto(inicio: string, fim: string): string {
+  if (!temData(inicio) || !temData(fim)) return '';
   const [anoI = '', mesI = ''] = inicio.split('-');
   const [anoF = '', mesF = ''] = fim.split('-');
   const mes = (m: string) => MESES_CURTOS[Number(m) - 1] ?? '';
